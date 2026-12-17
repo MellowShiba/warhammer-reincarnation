@@ -6,7 +6,7 @@
 <title>帝皇之下·萬世輪迴｜戰錘40K同人人生模擬</title>
 <meta name="keywords" content="戰錘40K,同人,文字人生模擬遊戲,投胎,原體,帝皇,禁軍,星際戰士,星界軍,機械教,荷魯斯之亂,獸人,靈族,鈦帝國,死靈,斯萊·馬博">
 <meta name="theme-color" content="#0b0a09">
-<meta name="description" content="非官方、免費的戰錘40K同人文字人生模擬遊戲。隨機投胎到七個年代，從平民、星界軍、原體到獸人、靈族、鈦與死靈，679 個事件、200 種結局。">
+<meta name="description" content="非官方、免費的戰錘40K同人文字人生模擬遊戲。隨機投胎到七個年代，從平民、星界軍、原體到獸人、靈族、鈦與死靈，708 個事件、217 種結局。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="帝皇之下·萬世輪迴｜戰錘40K同人人生模擬">
 <meta property="og:description" content="你會投胎成誰？非官方、免費的戰錘40K同人文字人生模擬遊戲。">
@@ -435,7 +435,7 @@ G.ERAS={
  mid:{n:'漫長的千年',sub:'',y0:0,y1:0,nb:1,d:''}
 };
 G.EG={IMP:['gc','heresy','apo','mid','m41','m42'],POST:['apo','mid','m41','m42'],CRU:['gc','heresy'],OLD:['daot','strife'],M4:['m41','m42']};
-function eraOf(y){if(y<25000)return 'daot';if(y<29800)return 'strife';if(y<30004)return 'gc';if(y<30300)return 'heresy';if(y<35500)return 'mid';if(y<36000)return 'apo';if(y<40900)return 'mid';if(y<41000)return 'm41';return 'm42';}
+function eraOf(y){if(y<25000)return 'daot';if(y<29800)return 'strife';if(y<30004)return 'gc';if(y<30300)return 'heresy';if(y<35500)return 'mid';if(y<36000)return 'apo';if(y<40690)return 'mid';if(y<41000)return 'm41';return 'm42';}
 
 // ===== 世界 =====
 // t: 類型 ; e: 可出現的年代 ; u: 需解鎖
@@ -731,7 +731,7 @@ function newLife(seed,meta,opt){
  if(lg&&G.LEGEND[lg]){G.LEGEND[lg](s,opt);s.legend=lg;s.tdraw=drawTalents(s,meta,10);s.rerolls=1+((meta&&meta.un&&meta.un.reroll)?1:0);return s;}
  var wok=function(w){return G.hasUnlock(meta,w.u)&&(!opt.race||(opt.race==='human'?!w.race:w.race===opt.race));};
  var eras=Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&G.WORLDS.some(function(w){return w.e.indexOf(k)>=0&&wok(w);});});
- s.era=(opt.era&&eras.indexOf(opt.era)>=0)?opt.era:pick(s,eras);
+ s.era=(opt.era&&eras.indexOf(opt.era)>=0)?opt.era:wpick(s,eras,function(k){return G.ERAW?G.ERAW(k):1;});
  s.era0=s.era;
  var ws=G.WORLDS.filter(function(w){return w.e.indexOf(s.era)>=0&&wok(w);});
  var w=(opt.world&&ws.filter(function(x){return x.id===opt.world;})[0])||wpick(s,ws,function(x){return x.w;});
@@ -742,7 +742,7 @@ function newLife(seed,meta,opt){
  s.cls=o.cls;if(o.f)o.f.split(' ').forEach(function(x){s.f[x]=1;});
  s.g=opt.g||(rnd(s)<0.5?'m':'f');
  s.name=(o.race&&G.XNAME[o.race])?G.XNAME[o.race](s,w):(s.g==='m'?pick(s,G.MALE):pick(s,G.FEMALE))+'·'+pick(s,G.SURN);
- var E=G.ERAS[s.era],yr=(w.yr&&w.yr[s.era])||[E.y0,E.y1];s.year=ri(s,yr[0],yr[1]);s.by=s.year;s.era=eraOf(s.year);
+ var E=G.ERAS[s.era],yr=(w.yr&&w.yr[s.era])||[E.y0,E.y1];s.year=(s.era==='m41'&&!(w.yr&&w.yr.m41)&&hashStr(s.name+'m41w')%10<3)?(hashStr(s.name+'m41w')%20<3?ri(s,40690,40730):ri(s,40731,40934)):ri(s,yr[0],yr[1]);s.by=s.year;s.era=eraOf(s.year);
  G.STATS.forEach(function(p,i){s.st[p[0]]=o.s[i];});
  if(w.ch)s.chap=w.ch;
  s.tdraw=drawTalents(s,meta,10);
@@ -3897,6 +3897,140 @@ ev({id:'mbx_again',r:MBG,f:'mbsaved',once:1,w:5,t:'又是一場絕境。你們�
 
 
 ;
+// ===== 各種族的大戰役（帶名字的戰爭） =====
+;(function(){
+function H(s,k,n){return hashStr(s.name+k)%n===0;}
+function inG(s,g){return roleIn(s,[g]);}
+function chap(s,n){return typeof chapIs==='function'&&chapIs(s,n);}
+function CP(o){o.once=1;ev(o);}
+G.CPLIST=[];G.CPNID=[];
+function C(o){G.CPLIST.push(o.id);if(o.nid)G.CPNID.push(o.id);delete o.nid;CP(o);}
+var HUM=['GUARDALL','ASTFULL','SIS','INQ','MECH','navy','navyoff','knight'];
+function humP(s,k,n){if(s.xeno)return false;return H(s,k,n);}
+
+// ---------- 大遠征 ----------
+C({id:'cp_rangdan',y:29958,r:['ASTFULL','army'],c:function(s){return humP(s,'rangdan',4);},t:'大遠征的前線傳回了一個新名字：蘭丹。那是一支比人類還古老的異形帝國，牠們的戰爭機器把好幾個軍團打到只剩下幾成兵力。你的部隊被派往蘭丹邊境。',ch:[
+ {l:'守住突破口',k:'wil',d:7,ok:{t:'你守住了。戰爭持續了好幾年，最後帝國把蘭丹人從整片星域上抹去了。檔案裡只寫了一句「異形已滅絕」，沒提死了多少人。',merit:8},no:{die:'cp_rangdan'}},
+ {l:'跟著突擊隊殺進異形的巢穴',k:'ws',d:7,ok:{t:'你殺進了異形的巢穴深處，看見了一些你一輩子都不想再想起的東西。你活著出來了。',merit:9,corr:2},no:{die:'cp_rangdan'}}]});
+C({id:'cp_ullanor_h',y:29999,r:['ASTFULL','army','navy','navyoff'],c:function(s){return humP(s,'ullh',4);},t:'大遠征最大的一場戰役開打了：帝皇親自率軍攻向烏蘭諾，獸人大軍閥烏爾拉克的老巢。地面上的綠皮多到看不見地平線。',ch:[
+ {l:'在地面戰線上推進',k:'phy',d:7,ok:{t:'你一路推進到了烏爾拉克的要塞底下。勝利之後，你站在閱兵場上，看著帝皇把戰帥的頭銜交給了荷魯斯。',merit:8,f:'ullanor'},no:{die:'kia_hero'}},
+ {l:'守住登陸場，讓援軍下來',k:'wil',d:6,ok:{t:'你守了十幾天，援軍一批批從你身邊衝過去。你錯過了閱兵，但你活了下來。',merit:5,f:'ullanor'},no:{t:'一隊獸人摩托衝破了防線，你被撞飛了出去。等你醒來，戰爭已經結束了。',hp:-5,f:'ullanor'}}]});
+C({id:'cp_laer',y:30001,r:['ASTFULL','remem','army'],c:function(s){return !s.xeno&&(s.leg==='ec'||s.leg==='soh'||H(s,'laer',8));},t:'帝皇之子與影月蒼狼一同攻打萊爾，一個由蛇形異形統治的海洋世界。牠們的神殿裡擺滿了奇怪的藝術品，聲音和顏色都太過鮮豔。',ch:[
+ {l:'攻進神殿',k:'ws',d:6,ok:{t:'你攻進了神殿。四周的牆面在你眼前蠕動，你聽見一種讓人想留下來的音樂。你砍倒了那些蛇形異形，可是有些兄弟的眼神從那天起就不一樣了。',merit:6,corr:4},no:{t:'異形的刀刃很快，你倒在神殿的台階上，被兄弟拖了回去。',hp:-5}},
+ {l:'別看那些壁畫',k:'wil',d:6,ok:{t:'你低著頭打完了整場仗，沒有看那些東西一眼。後來你聽說，有些兄弟偷偷把神殿裡的東西帶走了。',merit:4},no:{t:'你多看了一眼。那個畫面在夢裡糾纏了你很多年。',corr:6}}]});
+
+// ---------- 荷魯斯之亂 ----------
+C({id:'cp_signus',y:30005,r:['ASTFULL'],c:function(s){return s.leg==='ba';},t:'荷魯斯把聖血天使引到了西格努斯星團。那裡的星星是紅的，惡魔從裂開的天空裡湧了出來，牠們知道你的名字，也知道你心裡藏著的那股渴望。',ch:[
+ {l:'跟著原體殺進惡魔大軍',k:'ws',d:8,ok:{t:'你跟著聖吉列斯殺穿了惡魔的大軍。戰爭結束時，軍團已經損失了好幾成，而所有活下來的人，心裡都多了一道再也合不起來的紅色裂痕。',merit:10,f:'thirst'},no:{die:'cp_signus'}},
+ {l:'壓住心裡那股血的渴望',k:'wil',d:8,ok:{t:'你一次也沒有失控。可是在戰後的夜裡，你常常夢見自己嘴裡全是血。',merit:6,f:'thirst'},no:{t:'你失控了。等你回過神來，身邊躺著的不只是惡魔。',corr:8,f:'thirst',hp:-3}}]});
+C({id:'cp_phall',y:30005,r:['ASTFULL','traitor','navy','navyoff'],c:function(s){return s.leg==='ih'||s.leg==='iw'||(!s.xeno&&(s.role==='navy'||s.role==='navyoff')&&H(s,'phall',5));},t:'在法爾星系，鋼鐵之手的艦隊與鋼鐵勇士的艦隊撞在了一起。這是一場幾乎沒有地面戰的戰爭，兩邊的戰艦在冰冷的真空裡互相撕扯了好幾天。',ch:[
+ {l:'在艦上守住炮位',k:'wil',d:7,ok:{t:'你的炮位一直沒有停火。最後你的艦隊撐了下來，但沒有人覺得自己贏了。',merit:7},no:{die:'void_death'}},
+ {l:'帶隊跳幫敵艦',k:'ws',d:7,ok:{t:'你帶隊殺上了一艘敵艦的艦橋。那艘船後來被拖了回去，改漆成了你們的顏色。',merit:9},no:{die:'void_death'}}]});
+C({id:'cp_thramas',y:30007,r:['ASTFULL','traitor'],c:function(s){return s.leg==='da'||s.leg==='nl';},t:'暗黑天使與午夜領主在斯拉瑪斯星域纏鬥了好幾年。兩個原體都在找對方，誰都不肯先撤。',ch:[
+ {l:'在黑暗裡打夜戰',k:'per',d:7,ok:{t:'你學會了在完全的黑暗裡打仗。你的敵人也學會了。這場戰爭沒有勝利，只有一年比一年更冷的夜。',merit:8},no:{die:'kia_hero'}},
+ {l:'守住艦隊的補給線',k:'int',d:6,ok:{t:'你守住了補給線。後來你聽說，兩個原體在一艘旗艦上打了一場，誰也沒能殺死誰。',merit:5},no:{t:'你的運輸艦被伏擊了，你在逃生艙裡漂了好幾週。',hp:-4}}]});
+C({id:'cp_chondax',y:30006,r:['ASTFULL'],c:function(s){return s.leg==='ws';},t:'白疤在偏遠的孔達克斯星系追獵獸人，對銀河另一頭發生的背叛一無所知。等消息終於傳來時，敵人已經包圍了你們。',ch:[
+ {l:'騎著摩托衝出包圍',k:'phy',d:7,ok:{t:'你在平原上狂奔了好幾天，把追兵甩在身後。可汗帶著軍團突圍了，往泰拉趕去。',merit:8},no:{die:'kia_hero'}},
+ {l:'留下來斷後',k:'wil',d:7,ok:{t:'你斷後了三天，然後追上了大部隊。可汗親自記住了你的名字。',merit:10},no:{die:'kia_hero'}}]});
+C({id:'cp_molech',y:30008,r:['ASTFULL','traitor','knight','army'],c:function(s){return !s.xeno&&(s.role==='knight'||H(s,'molech',6));},t:'荷魯斯大軍突襲莫萊克，一個騎士家族世代守護的世界。傳說這顆星球底下藏著一扇通往亞空間的門，而戰帥想要它。',ch:[
+ {l:'守在騎士的身邊',k:'wil',d:7,ok:{t:'莫萊克陷落了，但你活著撤離了。後來有傳言說，戰帥獨自走進了星球深處，出來時已經不是原來的他。',merit:7},no:{die:'kia_hero'}},
+ {l:'在城市裡打巷戰',k:'ws',d:7,ok:{t:'你在燃燒的城市裡打了好幾週，最後跟著難民船離開了。',merit:6},no:{die:'kia'}}]});
+C({id:'cp_tallarn',y:30009,r:['ASTFULL','traitor','army','knight','tech'],c:function(s){return !s.xeno&&(s.leg==='iw'||(s.role==='army'&&H(s,'tallarn',3))||H(s,'tallarn2',7));},t:'鋼鐵勇士用病毒炸彈轟炸了塔拉恩，整顆星球的地表死得乾乾淨淨。倖存者躲進地下避難所，然後開著坦克出來，在毒沙上展開了人類史上最大的一場坦克戰。',ch:[
+ {l:'坐進坦克，衝上毒沙',k:'int',d:7,ok:{t:'你的坦克打了好幾個月，履帶底下的沙子都是有毒的。最後鋼鐵勇士撤退了。塔拉恩的倖存者從此世世代代住在沙漠裡。',merit:8,f:'tallarn'},no:{die:'cp_tallarn'}},
+ {l:'守在地下避難所裡',k:'wil',d:6,ok:{t:'你在地底守了好幾年，靠濾水器和配給活了下來。你出來的時候，天空已經變回了藍色。',merit:4,f:'tallarn'},no:{die:'cp_tallarn'}}]});
+C({id:'cp_betag',y:30011,r:['ASTFULL','traitor','army','knight','tech','magos','navy','navyoff'],c:function(s){return !s.xeno&&H(s,'betag',4);},t:'忠誠派在貝塔-加蒙星團擋住了荷魯斯前往泰拉的路。幾十個泰坦軍團在這裡互相廝殺，倒下的泰坦堆成了一座座金屬的山。',ch:[
+ {l:'在泰坦的腳下作戰',k:'phy',d:8,ok:{t:'你在泰坦的腳下活了下來。貝塔-加蒙最後還是失守了，但它為泰拉爭取了寶貴的時間。',merit:9},no:{die:'cp_betag'}},
+ {l:'護送難民撤離',k:'cha',d:7,ok:{t:'你把好幾艘船的平民送離了戰區。很多年後，有人還在泰拉的街上認出了你。',merit:7},no:{die:'cp_betag'}}]});
+
+// ---------- 漫長的帝國歷史（只有惡魔親王活得夠久） ----------
+C({id:'cp_beast',y:32544,r:['dprince'],t:'你從亞空間裡看著現實宇宙：一群獸人造出了月亮大小的要塞，一顆接一顆地砸向帝國。凡人管這叫「野獸崛起」。泰拉差一點就陷落了。',ch:[
+ {l:'趁亂奪下幾個帝國世界',k:'int',d:7,ok:{t:'帝國忙著對付獸人，沒空管你。你在邊境奪下了好幾個世界，等帝國回過神來，那裡已經在崇拜你了。',merit:6,corr:2},no:{t:'獸人可不管你是不是惡魔。牠們揍了你一頓，還把你的神殿拆了當廢鐵。',hp:-6}},
+ {l:'看著就好',k:'wil',d:5,ok:{t:'你看著獸人和帝國互相流血。最後帝國贏了，但它再也沒有大遠征時那麼強了。你很滿意。',merit:2},no:{t:'你忍不住插手了，結果被兩邊一起追殺。',hp:-4}}]});
+C({id:'cp_gothic',y:40139,r:['dprince'],t:'阿巴頓帶著艦隊殺進了哥德星區，想要奪下一種叫「黑石要塞」的古老兵器。你被叫去助陣。',ch:[
+ {l:'帶著你的艦隊加入',k:'ws',d:7,ok:{t:'你在哥德星區打了好幾年的艦隊戰。阿巴頓最後被擊退了，但他帶走了幾座黑石要塞。',merit:7},no:{t:'帝國海軍伏擊了你的旗艦，你的身體被炸碎在真空裡，靈魂在亞空間裡躺了好多年才恢復。',hp:-8}},
+ {l:'讓阿巴頓自己去打',k:'cha',d:6,ok:{t:'你找了個藉口沒有去。後來阿巴頓輸了，你在亞空間裡笑了很久。',merit:2},no:{t:'阿巴頓記住了你的缺席。',hp:-3}}]});
+
+// ---------- 第41千年 ----------
+C({id:'cp_damocles',y:40742,r:['GUARDALL','ASTFULL','navy','navyoff','TAUALL','tyouth','INQ'],c:function(s){if(s.xeno)return s.race==='tau'||s.race==='kroot';return H(s,'damo',2);},t:function(s){return s.xeno?'帝國的艦隊越過了達摩克利斯灣，攻打鈦帝國的邊境星系。這是人類第一次大規模進攻鈦帝國，所有人都被動員了起來。':'帝國對達摩克利斯灣另一頭一個新冒出來的異形帝國發動了十字軍。牠們叫自己鈦族，說要讓你加入什麼「更大的善」。';},ch:[
+ {l:'正面迎戰',k:'phy',d:6,ok:function(s){return s.xeno?{t:'你頂住了第一波進攻。帝國的軍隊很勇敢，但他們不懂得什麼時候該撤退。',merit:6}:{t:'你打下了好幾座城市。但鈦族總是在你的補給線上出現。',merit:6};},no:{die:'cp_damocles'}},
+ {l:'等待和談',k:'cha',d:6,ok:function(s){return s.xeno?{t:'戰爭拖到了一顆大型蟲巢艦隊從邊上經過。兩邊都只想先活下來。最後雙方停火了，鈦族把這當成一次勝利。',merit:4}:{t:'十字軍突然停了下來。聽說有一支蟲巢艦隊正從側面靠近，兩邊都沒空再打了。你回家了。',merit:3};},no:{t:'談判破裂了，你挨了一發。',hp:-4}}]});
+C({id:'cp_macragge',nid:1,y:40745,r:['ASTFULL','GUARDALL','navy','navyoff','SIS'],c:function(s){return !s.xeno&&(chap(s,'極限戰士')||H(s,'macr',2));},t:'一支從銀河外面來的蟲巢艦隊撲向了極限戰士的母星馬庫拉格。帝國叫它「巨獸」。這是人類第一次見到泰倫蟲族，那些東西沒有語言、沒有恐懼，只會吃。',ch:[
+ {l:'守在北極要塞',k:'wil',d:8,ok:{t:'你在北極要塞守了好幾天，身邊的人一個接一個倒下。最後艦隊衝向了蟲巢艦隊的心臟，巨獸被打退了。極限戰士的第一連幾乎全滅，但馬庫拉格守住了。',merit:10,f:'nidvet'},no:{die:'cp_macragge'}},
+ {l:'到艦隊上作戰',k:'per',d:7,ok:{t:'你看著一艘艦船撞進了蟲巢艦隊，用自己的毀滅換來了勝利。你很長一段時間都睡不著。',merit:8,f:'nidvet'},no:{die:'void_death'}}]});
+C({id:'cp_vraks',y:40813,r:['GUARDALL','ASTFULL','MECH','cultist','traitor'],c:function(s){if(s.xeno)return false;if(s.role==='cultist'||s.role==='traitor')return H(s,'vraksc',3);return s.world==='krieg'||H(s,'vraks',3);},t:function(s){return (s.role==='cultist'||s.role==='traitor')?'弗拉克斯的一位主教叛變了，把整座軍械庫世界獻給了混沌。帝國的大軍來了，帶著戰壕鏟和數不清的士兵。你站在城牆上，看著他們一寸一寸地挖過來。':'弗拉克斯，一顆塞滿武器的軍械庫世界，落入了叛變的主教手裡。帝國派出了克里格的死亡兵團。這不是一場會很快結束的仗，是一場要挖上十七年戰壕的仗。';},ch:[
+ {l:'挖下去，一寸一寸往前推',k:'wil',d:7,ok:function(s){return (s.role==='cultist'||s.role==='traitor')?{t:'你守了很多年。城牆最後被攻破了，但在那之前，你已經被調走，去了別的戰場。',merit:5,corr:3}:{t:'你在泥巴和毒氣裡活了好幾年。弗拉克斯最後被收復了，或者說，被收復的是一片坑洞。',merit:8};},no:{die:'cp_vraks'}},
+ {l:'跟著衝鋒的浪潮往前',k:'phy',d:7,ok:{t:'你衝過了無人區，竟然活了下來。軍官說這是帝皇的旨意。',merit:7},no:{die:'cp_vraks'}}]});
+C({id:'cp_badab',y:40901,r:['ASTFULL','navy','navyoff','GUARDALL'],c:function(s){return !s.xeno&&(roleIn(s,['ASTFULL'])?H(s,'badab',2):H(s,'badab2',5));},t:'星爪戰團的戰團長休倫在巴達布星域宣布不再聽命於泰拉。幾個戰團跟著他叛變，另一群戰團奉命去鎮壓。星際戰士開始在自己人身上用爆彈槍了。',ch:[
+ {l:'奉帝國之命鎮壓叛亂',k:'ws',d:7,ok:{t:'你打了好幾年。巴達布戰爭最後以忠誠派勝利告終。休倫身受重傷，被他剩下的手下帶進了恐懼之眼，從此成了混沌的「黑心」。',merit:9},no:{die:'cp_badab'}},
+ {l:'站到休倫那一邊',k:'cha',d:6,c:function(s){return roleIn(s,['ASTFULL']);},ok:{t:'你相信休倫說的話：泰拉已經忘了你們。戰爭輸了，你跟著他逃進了恐懼之眼。從此你不再是帝國的星際戰士了。',role:'traitor',corr:12,f:'traitor badab'},no:{die:'cp_badab'}}]});
+C({id:'cp_golgotha',y:40962,r:['GUARDALL','ORKALL'],c:function(s){if(s.race==='ork')return H(s,'golg',3);return !s.xeno&&H(s,'golg',8);},t:function(s){return s.race==='ork'?'加茲庫老大說要去一個叫各各他的地方揍人類。據說那裡有個獨眼的老頭，打了他好多次。老大想抓活的。':'加茲庫在各各他設下了埋伏。帝國的裝甲大軍衝進沙漠，然後被獸人的陷阱吃了下去。有傳言說，亞瑞克政委被抓住了。';},ch:[
+ {l:'衝！',k:'phy',d:7,ok:function(s){return s.race==='ork'?{t:'俺尋思這仗打得真爽。你們把那個老頭抓住了，老大卻把他放了，說下次還要跟他打。你不懂，但你覺得老大說的都對。',merit:7}:{t:'你的坦克衝出了包圍圈。後來你聽說，亞瑞克自己掙脫了獸人的鎖鏈，逃了回來。',merit:7};},no:{die:'cp_golgotha'}},
+ {l:'找地方躲起來',k:'int',d:6,ok:{t:'你躲過了最慘的那一段，活著回來了。',merit:2},no:{die:'cp_golgotha'}}]});
+C({id:'cp_kraken',nid:1,y:40992,r:['GUARDALL','ASTFULL','SIS','MECH','navy','navyoff','ELD','aseer','abone','awar','aout'],c:function(s){if(s.race==='eld')return H(s,'krak',2);return !s.xeno&&H(s,'krak',5);},t:function(s){return s.race==='eld'?'第二支蟲巢艦隊「克拉肯」撞上了伊雅登方舟世界。蟲子塞滿了每一條走廊，方舟的守護者一個接一個倒下。先知們說，就算贏了，伊雅登也會變成一座亡者之城。':'第二支蟲巢艦隊「克拉肯」從銀河邊緣的好幾個方向同時撲了進來。你的部隊被派到伊卡四號，一顆蟲子已經上岸的工業世界。';},ch:[
+ {l:'守住防線',k:'wil',d:8,ok:function(s){return s.race==='eld'?{t:'伊雅登活下來了，但大部分的活人都死了。往後的戰爭，靠的是那些被魂石召回來的死者。你看著幽靈戰士走過走廊，覺得它們之中好像有你認識的人。',merit:9,f:'nidvet'}:{t:'伊卡四號守住了。帝國的報告說「蟲群已被殲滅」，可是你知道，這只是克拉肯的一根觸手而已。',merit:9,f:'nidvet'};},no:{die:'cp_kraken'}},
+ {l:'帶著平民撤離',k:'cha',d:7,ok:{t:'你帶著一大群人逃了出來。你回頭的時候，看見天空正在被什麼東西吸乾。',merit:6,f:'nidvet'},no:{die:'cp_kraken'}}]});
+C({id:'cp_sautekh',y:40995,r:['NEC'],c:function(s){return H(s,'saut',2);},t:'風暴領主伊莫特克醒來後，把薩特克王朝分散的墓穴世界一個個收回了自己手下。現在他要你們去奪回本來屬於死靈的星球，不管上面住的是人類、獸人還是靈族。',ch:[
+ {l:'為風暴領主出征',k:'ws',d:6,ok:{t:'你們的方陣踏過了好幾個人類世界。伊莫特克在每一場勝利之後都會收集一件戰利品，你親眼看他把一個人類將軍的軍帽擺進了陳列室。',merit:8},no:{t:'你的身體被打碎了，自我修復協議把你傳送回了墓穴。',hp:-5}},
+ {l:'在背後算計其他貴族',k:'int',d:7,ok:{t:'你替伊莫特克除掉了一個不聽話的領主，換來了他的賞識。',merit:6},no:{t:'被你算計的領主比你更早發現。你被貶到了墓穴最底層。',merit:-3}}]});
+C({id:'cp_gorgon',nid:1,y:40996,r:['TAUALL','tyouth'],c:function(s){return H(s,'gorg',2);},t:'一支叫「戈爾貢」的蟲巢艦隊撞進了鈦帝國的星域。這些蟲子會很快地適應你的武器，前一天還打得穿的甲殼，第二天就打不穿了。',ch:[
+ {l:'遠距離集中火力',k:'per',d:7,ok:{t:'你們每天都換一種打法，總算追上了蟲子變化的速度。戈爾貢最後被消滅了，但以太族下令，以後所有的戰鬥紀錄都要拿來研究。',merit:8,f:'nidvet'},no:{die:'cp_gorgon'}},
+ {l:'掩護平民撤退',k:'wil',d:7,ok:{t:'你守著撤離的船隊。那一戰之後，有人說，鈦族才第一次知道銀河到底有多可怕。',merit:6,f:'nidvet'},no:{die:'cp_gorgon'}}]});
+C({id:'cp_leviathan',nid:1,y:40997,r:['GUARDALL','ASTFULL','SIS','INQ','MECH','navy','navyoff','ELD','aseer','abone','awar','aout'],c:function(s){if(s.race==='eld')return H(s,'valed',2);return !s.xeno&&H(s,'levi',4);},t:function(s){return s.race==='eld'?'第三支蟲巢艦隊「利維坦」朝著伊雅登與比爾-漢共同守護的少女世界瓦勒多爬去。這一次，兩座方舟世界決定並肩作戰。':'第三支蟲巢艦隊「利維坦」從銀河的下方爬了上來，比之前兩次都大得多。你的星區被它的一條觸手攻擊了，整個星系的影子開始讓星語者聽不見任何聲音。';},ch:[
+ {l:'正面迎擊蟲群',k:'ws',d:8,ok:function(s){return s.race==='eld'?{t:'瓦勒多上的森林全被燒光了，但蟲子沒有拿到它。靈族的死者又多了幾千個。',merit:9,f:'nidvet'}:{t:'你的世界撐住了，但它旁邊的三個世界只剩下光禿禿的岩石。',merit:9,f:'nidvet'};},no:{die:'cp_leviathan'}},
+ {l:'找出蟲群的節點生物',k:'int',d:7,ok:{t:'你找到了指揮蟲群的那隻大傢伙，並把它的位置傳給了炮兵。整片蟲群像斷了線一樣散開了。',merit:10,f:'nidvet'},no:{die:'cp_leviathan'}}]});
+C({id:'cp_octarius',nid:1,y:40999,r:['ORKALL','INQ','GUARDALL','ASTFULL'],c:function(s){if(s.race==='ork')return H(s,'octa',2);return !s.xeno&&(s.role==='inq'||s.role==='acolyte'?H(s,'octa',3):H(s,'octa2',9));},t:function(s){return s.race==='ork'?'奧克塔留斯的大軍閥說，天上掉下來一大堆會跑會咬的蟲子，可以揍。全星域的小子都來了。俺尋思這是銀河裡最好玩的一場架。':'審判庭的計劃很簡單：把利維坦的觸手引到獸人的奧克塔留斯帝國，讓蟲子和獸人互相消耗。你被派去觀察。問題是，打到最後，活下來的會是更強的蟲子，還是更強的獸人？';},ch:[
+ {l:function(s){return s.race==='ork'?'WAAAGH！':'深入戰區觀察';},k:'phy',d:7,ok:function(s){return s.race==='ork'?{t:'你揍了好幾年的蟲子。你每打一場就長大一點，蟲子每被打一次就變得更大隻。大家都很開心。',merit:8,st:{phy:1},f:'nidvet'}:{t:'你看了好幾年。你的報告只有一句話：「兩邊都在變強。」審判官看完之後，把報告鎖進了保險箱。',merit:8,f:'nidvet'};},no:{die:'cp_octarius'}},
+ {l:function(s){return s.race==='ork'?'跟著技工小子造更大的槍':'守在觀察站裡';},k:'int',d:6,ok:{t:'你活了下來。奧克塔留斯的戰爭還在繼續，而且看起來永遠不會結束。',merit:5,f:'nidvet'},no:{die:'cp_octarius'}}]});
+C({id:'cp_medusa',y:40999,r:['GUARDALL','ASTFULL','ELD','aseer','awar','aout','DRUK','ORKALL','NEC','traitor'],c:function(s){return H(s,'medu',6);},t:function(s){var r=s.race;if(r==='eld')return '先知們說，一顆叫美杜莎五號的人類世界即將被亞空間吞噬。那上面有一件你們必須在它消失之前拿到手的東西。';if(r==='druk')return '一顆叫美杜莎五號的人類世界快要被亞空間吃掉了。對黑暗靈族來說，那上面滿是嚇壞了的人類，正是最好的獵場。';if(r==='ork')return '一顆叫美杜莎五號的人類星球上打得正熱鬧，連天空都在扭來扭去。俺尋思那邊肯定有好架打。';if(r==='nec')return '一顆叫美杜莎五號的星球即將被亞空間撕裂。星球底下埋著一座屬於王朝的古老墓穴，你們必須在它消失之前把它喚醒。';return '美杜莎五號的天空正在裂開，一場亞空間風暴就要把整顆星球吞掉。聖血天使、靈族、獸人、黑暗靈族、死靈和混沌的軍隊全都擠到這顆星球上，各自搶自己想要的東西。';},ch:[
+ {l:'搶在風暴之前完成任務',k:'int',d:7,ok:{t:'你在最後一刻撤離了。你回頭看時，美杜莎五號已經被亞空間的光吞沒了。',merit:8},no:{die:'cp_medusa'}},
+ {l:'殺出一條路來',k:'ws',d:7,ok:{t:'你殺穿了三支不同種族的軍隊，最後擠上了離開的船。',merit:7},no:{die:'cp_medusa'}}]});
+C({id:'cp_cadiagate',y:40999,r:['GUARDALL','ASTFULL','SIS','INQ','navy','navyoff','knight'],c:function(s){return !s.xeno&&s.world!=='cadia'&&H(s,'cgate',7);},t:'阿巴頓的第十三次黑色遠征衝出了恐懼之眼。你的部隊被送到卡迪亞之門，與卡迪亞的士兵並肩守住帝國的大門。',ch:[
+ {l:'守在卡迪亞的城牆上',k:'wil',d:8,ok:{t:'你守了很久。最後，阿巴頓把一座黑石要塞砸向了卡迪亞，整顆星球裂開了。你跟著最後一批撤離船走了。卡迪亞陷落了，但卡迪亞人還站著。',merit:10},no:{die:'kia_hero'}},
+ {l:'到要塞艦上守虛空防線',k:'per',d:7,ok:{t:'你在軌道上打了好幾週。你看見卡迪亞在你的窗外碎裂。',merit:8},no:{die:'void_death'}}]});
+
+// ---------- 第42千年 ----------
+C({id:'cp_baal',nid:1,y:41006,r:['ASTFULL','GUARDALL','SIS','navy','navyoff'],c:function(s){return !s.xeno&&(chap(s,'聖血天使')||H(s,'baal',5));},t:'利維坦的主力撲向了聖血天使的母星巴爾。聖血天使和所有子戰團都趕了回來，準備在這裡戰死。蟲子多到把巴爾的兩顆衛星都吃空了。',ch:[
+ {l:'守在城堡修道院的牆上',k:'wil',d:9,ok:{t:'就在最後的防線快要崩潰的時候，亞空間的裂隙打開了，原體基里曼的艦隊衝了出來。巴爾守住了。你站在廢墟上，看著天使的旗幟還在飄。',merit:12,f:'nidvet'},no:{die:'cp_baal'}},
+ {l:'跟著死亡連衝進蟲群',k:'ws',d:8,ok:{t:'你和那些戴黑色頭盔的天使一起衝進了蟲海。你回來的時候，他們只剩下一半。',merit:11,f:'nidvet'},no:{die:'cp_baal'}}]});
+C({id:'cp_vigilus',y:41003,r:['GUARDALL','ASTFULL','SIS','INQ','MECH','ORKALL','traitor','cultist','gsc'],c:function(s){if(s.race==='ork')return H(s,'vigo',3);if(s.xeno)return false;if(s.role==='traitor'||s.role==='cultist'||s.role==='gsc')return H(s,'vigc',3);return H(s,'vigi',5);},t:function(s){if(s.race==='ork')return '有一顆叫維吉盧斯的星球，上面有很多好開的路。全速飆車的小子們都去了，因為那裡可以開到最快。';if(s.role==='traitor'||s.role==='cultist'||s.role==='gsc')return '維吉盧斯是大裂隙邊上最後幾道還能通行的航道之一。阿巴頓要它，你的主子也要它。';return '維吉盧斯守著大裂隙旁邊僅剩的幾條航道。獸人從荒原衝進來，基因竊取者教派在城市底下起事，然後，阿巴頓本人帶著艦隊來了。';},ch:[
+ {l:'守住巢都的城牆',k:'wil',d:8,ok:{t:'維吉盧斯撐住了，但它的城牆已經裂成了好幾段。這顆星球被稱為「帝國的盾」，因為它碎了也還擋在前面。',merit:9},no:{die:'cp_vigilus'}},
+ {l:'在荒原上機動作戰',k:'phy',d:7,ok:{t:'你在荒原上狂奔了好幾個月，總算活了下來。',merit:7},no:{die:'cp_vigilus'}}]});
+C({id:'cp_plague',y:41009,r:['GUARDALL','ASTFULL','SIS','MECH','navy','navyoff'],c:function(s){return !s.xeno&&(chap(s,'極限戰士')||H(s,'plag',5));},t:'死亡守衛帶著瘟疫攻進了極限世界。那些病會讓活人一邊腐爛一邊笑。你的部隊被派去伊斯特萬沼澤一般的前線，守住基里曼的家鄉。',ch:[
+ {l:'戴好面罩，守住防線',k:'wil',d:8,ok:{t:'你看著身邊的人一個一個病倒，但你撐住了。基里曼親自回來了，瘟疫大軍被擊退了。你身上留下了一塊永遠不會癒合的疤。',merit:9,hp:-1},no:{die:'cp_plague'}},
+ {l:'到野戰醫院幫忙',k:'int',d:7,ok:{t:'你在醫院裡救了很多人，也燒掉了很多屍體。',merit:7},no:{t:'你染上了病。好幾個月後，你終於好了，但你一直覺得身體裡還有什麼東西在動。',hp:-5,corr:4}}]});
+C({id:'cp_pariah',y:41012,r:['GUARDALL','ASTFULL','INQ','SIS','MECH'],c:function(s){return !s.xeno&&H(s,'pari',6);},t:'帝國的一整片星域忽然安靜了。那裡的人變得麻木，靈能者的能力全部消失，連信仰都好像被抽乾了。審判庭叫它「帕里亞星系」，而在黑暗深處，死靈的方尖碑正一座座亮起來。',ch:[
+ {l:'推進到方尖碑旁邊',k:'wil',d:8,ok:{t:'你站在方尖碑的陰影裡，覺得整個人都快被抽空了。你們把它炸掉了，周圍的星星好像又重新亮了起來。',merit:10},no:{die:'kia_hero'}},
+ {l:'記錄一切，交給審判庭',k:'int',d:7,ok:{t:'你的報告被送到了很高的地方。很多年後，有人告訴你，那份報告救了一整個星系。',merit:7},no:{t:'你在那片寂靜裡待太久了，回來之後，你再也做不了夢。',hp:-3}}]});
+C({id:'cp_arks',y:41025,r:['ASTFULL','GUARDALL','navy','navyoff','traitor','INQ'],c:function(s){return !s.xeno&&H(s,'arks',6);},t:'阿巴頓帶著一支艦隊在大裂隙裡到處穿梭，艦隊裡有一種被叫做「凶兆方舟」的古老船。沒有人知道他到底在找什麼。你被派去攔截他。',ch:[
+ {l:'跟著追擊艦隊出發',k:'per',d:8,ok:{t:'你追了好幾個星系，每次都慢了一步。最後你終於趕上了他的後衛，打了一場漂亮的仗。阿巴頓還是跑了，帶走了他想要的東西。',merit:9},no:{die:'void_death'}},
+ {l:'守住被攻擊的世界',k:'wil',d:7,ok:{t:'你守住了一顆世界。阿巴頓的艦隊沒有停下來，它只是從你身邊開了過去。',merit:6},no:{die:'kia_hero'}}]});
+
+var E={
+ cp_rangdan:{n:'蘭丹的無名墳場',r:3,t:'你死在大遠征最黑暗的那幾年裡。蘭丹異形被滅絕了，你和你的兄弟們也被埋在沒有名字的世界上。'},
+ cp_signus:{n:'西格努斯的紅星',r:3,t:'你死在西格努斯的紅色天空下。你的兄弟們說，你倒下的時候沒有失去理智。他們把這當成你最大的榮耀。'},
+ cp_tallarn:{n:'塔拉恩的毒沙',r:3,t:'你倒在塔拉恩的毒沙上，連屍體都沒能被找回來。很多年後，塔拉恩的子孫還會在沙漠裡挖出那場坦克戰留下的殘骸。'},
+ cp_betag:{n:'泰坦墳場',r:3,t:'你死在貝塔-加蒙，一個被泰坦的殘骸堆滿的星團。這場仗輸了，但它替泰拉爭取到了時間。'},
+ cp_damocles:{n:'達摩克利斯灣',r:2,t:'你死在達摩克利斯灣的十字軍裡。後來兩邊都把那場戰爭寫成了自己的勝利。'},
+ cp_macragge:{n:'馬庫拉格的冰原',r:4,t:'你死在馬庫拉格的北極要塞上，那是人類第一次跟泰倫蟲族打仗。你的名字和第一連一起刻在了榮耀大廳的牆上。'},
+ cp_vraks:{n:'弗拉克斯的戰壕',r:3,t:'你死在弗拉克斯的泥巴裡。那場戰爭打了十七年，最後換回來的是一顆再也沒有人想要的星球。'},
+ cp_badab:{n:'巴達布戰爭',r:3,t:'你在星際戰士打星際戰士的那場戰爭裡倒下了。帝國的史書只用了幾行字寫完它。'},
+ cp_golgotha:{n:'各各他的埋伏',r:3,t:'你死在各各他的沙漠裡。後來大家記住的只有兩個名字：加茲庫和亞瑞克。'},
+ cp_kraken:{n:'克拉肯的觸手',r:3,t:'你倒在克拉肯的潮水裡。蟲子把那片土地吃得乾乾淨淨，連你的骨頭都沒剩下。'},
+ cp_gorgon:{n:'戈爾貢的饑餓',r:3,t:'你為更大的善倒在了戈爾貢的蟲群前。你的戰鬥紀錄被以太族研究了很多年，救了好多以後的戰士。'},
+ cp_leviathan:{n:'利維坦的陰影',r:3,t:'你死在利維坦的陰影裡。那陰影讓星語者聽不見求救的聲音，所以沒有人知道你最後說了什麼。'},
+ cp_octarius:{n:'奧克塔留斯的絞肉機',r:3,t:'你死在奧克塔留斯，那場蟲子和獸人一直打不完的戰爭裡。你倒下的地方，第二天就被新的戰線蓋了過去。'},
+ cp_medusa:{n:'美杜莎五號',r:3,t:'你沒能在亞空間吞沒美杜莎五號之前離開。那顆星球和你一起，從銀河的地圖上消失了。'},
+ cp_baal:{n:'巴爾的最後防線',r:4,t:'你倒在巴爾的城牆上，只差一點就能看見原體的艦隊衝出裂隙。聖血天使把你的名字和他們的死者寫在了一起。'},
+ cp_vigilus:{n:'帝國之盾',r:3,t:'你死在維吉盧斯的城牆下。那顆星球碎了，但它還擋在大裂隙前面。'},
+ cp_plague:{n:'瘟疫戰爭',r:3,t:'你倒在瘟疫戰爭裡，死前還在笑。那是病讓你笑的。你的屍體被燒掉了，以免它再站起來。'}
+};
+for(var k in E){if(G.ENDS[k])throw new Error('dup end '+k);G.ENDS[k]=E[k];}
+
+// 隨機出生年代：冷門年代合計約 15%
+G.ERAW=function(k){return (k==='daot'||k==='strife'||k==='apo')?5:21.25;};
+})();
+
+;
 // --- f0_fixfail.js
 // ===== 失敗後續劇情補完：每個失敗都要有後續 =====
 // key：事件id#選項序號。t＝失敗時的敘述（原本是空的才會補上）；sv＝命運救回一命之後的後續；no＝整個失敗結果（原本沒有失敗結果的選項）。
@@ -4392,6 +4526,17 @@ G.ACH.push(
  {id:'mb_debt',n:'他欠你一次',d:'救過斯萊·馬博，而他還了你這份人情。',c:function(s){return !!s.seen.mbx_again;}}
 );
 ;(function(){var base=G.rkSkip;G.rkSkip=function(s,e){if(s.legend==='marbo'&&(e.id==='ast_recruit'||e.id==='c_drukhari'))return true;return base?base(s,e):false;};})();
+
+;
+;(function(){function cnt(s,l){var n=0;(l||[]).forEach(function(k){if(s.seen[k])n++;});return n;}
+var OLD=['h_isstvan3','h_isstvan5','h_isstvan5t','h_calth','h_siege','h_siege_t','h_prospero','h_armag3','hw_armag3','hw_taros','h_cadia','tw_taros','tw_agrellan','o_armag2','o_armag3','o_ullanor','e_cadia','e_biel','nw_cadia','nw_pariah'];
+G.ACH.push(
+ {id:'cp_named',n:'史書上的名字',d:'親身參與一場有名字的大戰役。',c:function(s){return cnt(s,G.CPLIST)>=1;}},
+ {id:'cp_vet5',n:'百戰老兵',d:'在一生中參與至少四場有名字的大戰役。',c:function(s){return cnt(s,G.CPLIST)+cnt(s,OLD)>=4;}},
+ {id:'cp_nid2',n:'見過蟲海的人',d:'在兩場泰倫蟲族的戰爭中活下來。',c:function(s){return cnt(s,G.CPNID)>=2&&!s.dead_nid;}},
+ {id:'cp_baal',n:'天使與原體',d:'在巴爾的最後防線上活到原體到來。',c:function(s){return !!s.seen.cp_baal&&String(s.end).indexOf('cp_baal')<0;}},
+ {id:'cp_huron',n:'黑心的追隨者',d:'在巴達布戰爭中站到休倫那一邊。',c:function(s){return !!s.f.badab;}}
+);})();
 
 ;
 // --- ui_scene.js
