@@ -742,7 +742,7 @@ function newLife(seed,meta,opt){
  s.cls=o.cls;if(o.f)o.f.split(' ').forEach(function(x){s.f[x]=1;});
  s.g=opt.g||(rnd(s)<0.5?'m':'f');
  s.name=(o.race&&G.XNAME[o.race])?G.XNAME[o.race](s,w):(s.g==='m'?pick(s,G.MALE):pick(s,G.FEMALE))+'·'+pick(s,G.SURN);
- var E=G.ERAS[s.era],yr=(w.yr&&w.yr[s.era])||[E.y0,E.y1];s.year=(s.era==='m41'&&!(w.yr&&w.yr.m41)&&hashStr(s.name+'m41w')%10<3)?(hashStr(s.name+'m41w')%20<3?ri(s,40690,40730):ri(s,40731,40934)):ri(s,yr[0],yr[1]);s.by=s.year;s.era=eraOf(s.year);
+ var E=G.ERAS[s.era],yr=(w.yr&&w.yr[s.era])||[E.y0,E.y1];s.year=(s.era==='m41'&&!(w.yr&&w.yr.m41)&&hashStr(s.seed+'m41w')%10<3)?(hashStr(s.seed+'m41w')%20<3?ri(s,40690,40730):ri(s,40731,40934)):ri(s,yr[0],yr[1]);s.by=s.year;s.era=eraOf(s.year);
  G.STATS.forEach(function(p,i){s.st[p[0]]=o.s[i];});
  if(w.ch)s.chap=w.ch;
  s.tdraw=drawTalents(s,meta,10);
@@ -757,7 +757,7 @@ function drawTalents(s,meta,n){
 }
 function rerollTalents(s,meta){if(s.rerolls<=0)return;s.rerolls--;s.tdraw=drawTalents(s,meta,10);}
 function applyTalents(s,ids){
- s.talents=ids.slice();s.free=8;s.tmhp=0;
+ s.talents=ids.slice();s.free=12;s.tmhp=0;
  ids.forEach(function(id){var t=G.TALENTS.filter(function(x){return x.id===id;})[0];if(!t)return;
   if(t.st)for(var k in t.st)s.st[k]=Math.max(0,s.st[k]+t.st[k]);
   if(t.mhp)s.tmhp+=t.mhp;if(t.fate)s.fate+=t.fate;if(t.free)s.free+=t.free;
@@ -3769,10 +3769,10 @@ G.RKS.m=_rks;
 ;
 // ===== 人類那一邊的戰役（對應異形路線的戰爭） =====
 (function(){var e=G.EV.h_armag3;e.t='獸人大軍閥加茲庫的大軍降臨阿瑪吉頓。第二次阿瑪吉頓戰爭爆發了。';})();
-ev({id:'hw_armag3',y:40998,r:['MORTAL'],c:function(s){return s.world==='armag'||(G.GROUPS.ASTFULL.indexOf(s.role)>=0&&hashStr(s.name+'a3')%5===0)||(G.GROUPS.GUARDALL.indexOf(s.role)>=0&&hashStr(s.name+'a3')%6===0);},t:function(s){return s.world==='armag'?'加茲庫回來了。這一次牠帶來的獸人比上次多了好幾倍，天空被太空殘骸塞滿。第三次阿瑪吉頓戰爭爆發了。':'你被調往阿瑪吉頓。加茲庫回來了，第三次阿瑪吉頓戰爭爆發，整個星區的部隊都被派了過去。';},ch:[
+ev({id:'hw_armag3',y:40998,r:['MORTAL'],c:function(s){return s.world==='armag'||(G.GROUPS.ASTFULL.indexOf(s.role)>=0&&hashStr(s.seed+'a3')%5===0)||(G.GROUPS.GUARDALL.indexOf(s.role)>=0&&hashStr(s.seed+'a3')%6===0);},t:function(s){return s.world==='armag'?'加茲庫回來了。這一次牠帶來的獸人比上次多了好幾倍，天空被太空殘骸塞滿。第三次阿瑪吉頓戰爭爆發了。':'你被調往阿瑪吉頓。加茲庫回來了，第三次阿瑪吉頓戰爭爆發，整個星區的部隊都被派了過去。';},ch:[
  {l:'守在巢都的防線上',k:'wil',d:7,ok:{t:'你守了好幾年。巢都一座接一座地陷落又被奪回，你一直沒有離開。',merit:8},no:{die:'armag'}},
  {l:'到灰燼荒原上獵殺獸人的坦克',k:'ws',d:7,ok:{t:'你在灰燼荒原上燒掉了好幾輛獸人的戰車。獸人們開始叫你「那個很難打的」。',merit:9},no:{die:'armag'}}]});
-ev({id:'hw_taros',y:40957,r:['GUARDALL'],c:function(s){return hashStr(s.name+'taros')%5===0;},t:'你的團被派到了一顆叫塔羅斯的沙漠世界。帝國說那裡有人類的總督投靠了鈦族，要把星球奪回來。空降兵從天上跳了下去。',ch:[
+ev({id:'hw_taros',y:40957,r:['GUARDALL'],c:function(s){return hashStr(s.seed+'taros')%5===0;},t:'你的團被派到了一顆叫塔羅斯的沙漠世界。帝國說那裡有人類的總督投靠了鈦族，要把星球奪回來。空降兵從天上跳了下去。',ch:[
  {l:'跟著空降兵跳下去',k:'phy',d:6,ok:{t:'你在沙漠裡打了一年。鈦族從來不跟你正面交手，他們只是一直往後退，然後在你的補給線上開火。最後帝國撤退了。你活著回來，學到了什麼叫「考雍」。',merit:6,f:'taros'},no:{t:'你落地時摔斷了腿，被抬上了第一批撤離船。幾個月後，你聽說整支遠征軍都撤了。',hp:-4,f:'taros'}},
  {l:'守住登陸場',k:'wil',d:6,ok:{t:'你守著登陸場，看著補給一船一船送下去，又看著傷兵一船一船送回來。帝國最後撤退了。',merit:4,f:'taros'},no:{t:'鈦族的飛機炸掉了登陸場。你受了重傷。',hp:-5,f:'taros'}}]});
 ev({id:'hw_tau',r:['MIL','AST','commissar'],era:['m41','m42'],w:6,rep:2,c:function(s){return !s.xeno;},t:'你的部隊在東部邊境遇上了鈦族。他們的槍比你的長，射得比你遠，而且他們好像從不衝鋒。',ch:[
@@ -3899,7 +3899,7 @@ ev({id:'mbx_again',r:MBG,f:'mbsaved',once:1,w:5,t:'又是一場絕境。你們�
 ;
 // ===== 各種族的大戰役（帶名字的戰爭） =====
 ;(function(){
-function H(s,k,n){return hashStr(s.name+k)%n===0;}
+function H(s,k,n){return hashStr(s.seed+k)%n===0;}
 function inG(s,g){return roleIn(s,[g]);}
 function chap(s,n){return typeof chapIs==='function'&&chapIs(s,n);}
 function CP(o){o.once=1;ev(o);}
@@ -5215,7 +5215,7 @@ function vStat(){
  h+=orn()+'<div class="tmini">'+s.talents.map(function(id){return talentCard(id,true,true);}).join('')+'</div>';
  page(hd,h,'<div class="row2"><button class="btn" id="bAuto">隨機分配</button><button class="btn gold" id="bOk">開始人生 ›</button></div>','statp');wireBar();
  app().querySelectorAll('.pm').forEach(function(b){b.onclick=function(){var k=b.dataset.k,d=+b.dataset.d;s.alloc[k]=Math.max(0,s.alloc[k]+d);if(used()>s.free)s.alloc[k]--;buzz(8);saveS();render();var sv=app().querySelector('.sv[data-k="'+k+'"]');if(sv)sv.classList.add(d>0?'bump':'dip');};});
- press($('bAuto'),function(){var ks=G.STATS.map(function(p){return p[0];}).filter(function(k){return !(k==='psy'&&s.f.pariah);});for(var k in s.alloc)s.alloc[k]=0;var n=s.free,g=0;while(n>0&&g<300){g++;var k2=ks[Math.floor(Math.random()*ks.length)];if(s.st[k2]+s.alloc[k2]<12){s.alloc[k2]++;n--;}}saveS();render();});
+ press($('bAuto'),function(){var ks=G.STATS.map(function(p){return p[0];}).filter(function(k){return !(k==='psy'&&(s.f.pariah||s.f.nopsy));});for(var k in s.alloc)s.alloc[k]=0;var n=s.free,g=0;while(n>0&&g<300){g++;var k2=ks[Math.floor(Math.random()*ks.length)];if(s.st[k2]+s.alloc[k2]<12){s.alloc[k2]++;n--;}}saveS();render();});
  press($('bOk'),function(){var go2=function(){finalize(s,s.alloc);s.stage='life';TMP.lastLog=0;saveS();render();};if(left>0)dialog('還有 '+left+' 點沒分配','沒用完的點數會直接浪費掉。',[{l:'回去分配',v:0},{l:'就這樣開始',v:1,cls:'gold'}],function(v){if(v)go2();});else go2();});
 }
 // ===== 人生 =====
