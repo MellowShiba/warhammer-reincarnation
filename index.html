@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>帝皇之下·萬世輪迴｜戰錘40K同人人生模擬</title>
-<meta name="keywords" content="戰錘40K,同人,文字人生模擬遊戲,投胎,原體,帝皇,禁軍,星際戰士,星界軍,機械教,荷魯斯之亂">
+<meta name="keywords" content="戰錘40K,同人,文字人生模擬遊戲,投胎,原體,帝皇,禁軍,星際戰士,星界軍,機械教,荷魯斯之亂,獸人,靈族,鈦帝國,死靈">
 <meta name="theme-color" content="#0b0a09">
-<meta name="description" content="非官方、免費的戰錘40K同人文字人生模擬遊戲。隨機投胎到七個年代，從平民、星界軍到原體與帝皇，456 個事件、137 種結局。">
+<meta name="description" content="非官方、免費的戰錘40K同人文字人生模擬遊戲。隨機投胎到七個年代，從平民、星界軍、原體到獸人、靈族、鈦與死靈，659 個事件、198 種結局。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="帝皇之下·萬世輪迴｜戰錘40K同人人生模擬">
 <meta property="og:description" content="你會投胎成誰？非官方、免費的戰錘40K同人文字人生模擬遊戲。">
@@ -641,7 +641,7 @@ G.GROUPS={
  ALLHUMAN:[]
 };
 function ev(o){if(G.EV[o.id])throw new Error('dup event '+o.id);G.E.push(o);G.EV[o.id]=o;}
-function roleIn(s,list){if(!list)return true;for(var i=0;i<list.length;i++){var r=list[i];if(r==='ANY')return G.LEGROLES.indexOf(s.role)<0;if(G.GROUPS[r]){if(G.GROUPS[r].indexOf(s.role)>=0)return true;}else if(r===s.role)return true;}return false;}
+function roleIn(s,list){if(!list)return true;for(var i=0;i<list.length;i++){var r=list[i];if(r==='ANY')return G.LEGROLES.indexOf(s.role)<0&&!s.xeno;if(G.GROUPS[r]){if(G.GROUPS[r].indexOf(s.role)>=0)return true;}else if(r===s.role)return true;}return false;}
 function flagsOk(s,f){if(!f)return true;var p=f.split(' ');for(var i=0;i<p.length;i++){var x=p[i];if(!x)continue;if(x[0]==='!'){if(s.f[x.slice(1)])return false;}else if(!s.f[x])return false;}return true;}
 function WT(s){return s.wt;}
 function eraIn(s,list){for(var i=0;i<list.length;i++){var x=list[i];if(x===s.era)return true;if(G.EG[x]&&G.EG[x].indexOf(s.era)>=0)return true;}return false;}
@@ -654,6 +654,7 @@ function evOk(s,e,hist){
  if(e.g&&e.g!==s.g)return false;
  if(!flagsOk(s,e.f))return false;
  if(e.once&&s.seen[e.id])return false;
+ if(!e.r&&(s.xeno||s.role==='dprince'||s.role==='daemon'))return false;
  if(e.c&&!e.c(s))return false;
  if(G.rkSkip&&G.rkSkip(s,e))return false;
  return true;
@@ -671,18 +672,20 @@ function newLife(seed,meta,opt){
  var lg=opt.legend||null;
  if(!lg&&!opt.noLegend){var lr=rnd(s);if(lr<0.003)lg='emperor';else if(lr<0.023)lg='primarch';else if(lr<0.033)lg='custodes';}
  if(lg&&G.LEGEND[lg]){G.LEGEND[lg](s,opt);s.legend=lg;s.tdraw=drawTalents(s,meta,10);s.rerolls=1+((meta&&meta.un&&meta.un.reroll)?1:0);return s;}
- var eras=Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb;});
- s.era=(opt.era&&G.ERAS[opt.era])?opt.era:pick(s,eras);
+ var wok=function(w){return G.hasUnlock(meta,w.u)&&(!opt.race||(opt.race==='human'?!w.race:w.race===opt.race));};
+ var eras=Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&G.WORLDS.some(function(w){return w.e.indexOf(k)>=0&&wok(w);});});
+ s.era=(opt.era&&eras.indexOf(opt.era)>=0)?opt.era:pick(s,eras);
  s.era0=s.era;
- var ws=G.WORLDS.filter(function(w){return w.e.indexOf(s.era)>=0&&G.hasUnlock(meta,w.u);});
+ var ws=G.WORLDS.filter(function(w){return w.e.indexOf(s.era)>=0&&wok(w);});
  var w=(opt.world&&ws.filter(function(x){return x.id===opt.world;})[0])||wpick(s,ws,function(x){return x.w;});
  s.world=w.id;s.wn=w.n;s.wt=w.t;if(w.f)s.f[w.f]=1;
  var os=Object.keys(G.ORIGINS).filter(function(k){var o=G.ORIGINS[k];return o.t.indexOf(s.wt)>=0&&G.hasUnlock(meta,o.u);});
- s.origin=pick(s,os);var o=G.ORIGINS[s.origin];
+ s.origin=os.some(function(k){return G.ORIGINS[k].w;})?wpick(s,os,function(k){return G.ORIGINS[k].w||1;}):pick(s,os);var o=G.ORIGINS[s.origin];
+ if(o.race){s.race=o.race;s.xeno=1;}
  s.cls=o.cls;if(o.f)o.f.split(' ').forEach(function(x){s.f[x]=1;});
  s.g=opt.g||(rnd(s)<0.5?'m':'f');
- s.name=(s.g==='m'?pick(s,G.MALE):pick(s,G.FEMALE))+'·'+pick(s,G.SURN);
- var E=G.ERAS[s.era];s.year=ri(s,E.y0,E.y1);s.by=s.year;s.era=eraOf(s.year);
+ s.name=(o.race&&G.XNAME[o.race])?G.XNAME[o.race](s,w):(s.g==='m'?pick(s,G.MALE):pick(s,G.FEMALE))+'·'+pick(s,G.SURN);
+ var E=G.ERAS[s.era],yr=(w.yr&&w.yr[s.era])||[E.y0,E.y1];s.year=ri(s,yr[0],yr[1]);s.by=s.year;s.era=eraOf(s.year);
  G.STATS.forEach(function(p,i){s.st[p[0]]=o.s[i];});
  if(w.ch)s.chap=w.ch;
  s.tdraw=drawTalents(s,meta,10);
@@ -690,7 +693,7 @@ function newLife(seed,meta,opt){
  return s;
 }
 function drawTalents(s,meta,n){
- var pool=G.TALENTS.filter(function(t){return G.hasUnlock(meta,t.u)&&(!t.era||eraIn(s,t.era))&&!(s.legend&&t.nolegend);});
+ var pool=G.TALENTS.filter(function(t){return G.hasUnlock(meta,t.u)&&(!t.era||eraIn(s,t.era))&&!(s.legend&&t.nolegend)&&(t.race?(!!s.race&&t.race.indexOf(s.race)>=0):!(s.xeno&&t.hum));});
  var rw={1:10,2:5,3:1.3,4:3},out=[];
  for(var i=0;i<n&&pool.length;i++){var t=wpick(s,pool,function(x){return rw[x.r];});out.push(t.id);pool=pool.filter(function(x){return x!==t;});}
  return out;
@@ -713,6 +716,8 @@ function finalize(s,alloc){
  for(var k2 in s.st)s.st[k2]=clamp(s.st[k2],0,12);
  s.mhp=Math.max(3,5+s.st.phy+(s.tmhp||0));s.hp=s.mhp;
  if(s.legend){var lr2=s.lrole||'child';setRole(s,lr2);logp(s,s.birthText,'birth');if(s.st.psy>=1)s.f.latent=1;return;}
+ var o0=G.ORIGINS[s.origin];
+ if(o0&&o0.lr){setRole(s,o0.lr);logp(s,o0.bt?txt(s,o0.bt):'你出生於'+fmtYear(s.year)+'，'+s.wn+'。'+o0.d,'birth');if(s.st.psy>=1)s.f.latent=1;return;}
  s.role='child';s.roles.child=1;
  var E=G.ERAS[s.era],o=G.ORIGINS[s.origin];
  logp(s,'你出生於'+fmtYear(s.year)+'，'+s.wn+'。'+o.d,'birth');
@@ -723,6 +728,7 @@ function roleDt(s){var r=G.ROLES[s.role]||G.ROLES.civ;if(r.dtf)return r.dtf(s);i
 function lifeSpan(s){var r=G.ROLES[s.role]||G.ROLES.civ;var L=r.L;if(s.f.juvenat)L+=40;if(s.f.augment)L+=20;if(s.f.navigator)L=Math.max(L,200);return L;}
 function defaultDeath(s){
  var r=s.role;
+ if(G.ROLES[r]&&G.ROLES[r].dd)return typeof G.ROLES[r].dd==='function'?G.ROLES[r].dd(s):G.ROLES[r].dd;
  if(r==='child')return 'infant';
  if(['ganger'].indexOf(r)>=0)return 'gang';
  if(['worker','civ','serf','pilgrim','scribe','noble','tribal','remem'].indexOf(r)>=0)return 'vanished';
@@ -797,15 +803,16 @@ function nextTurn(s){
  // 先處理串接事件（不經過時間）
  while(s.queue.length){var id=s.queue.shift();var qe=G.EV[id];if(qe&&evOk(s,qe,true)){return presentEvent(s,qe);}}
  var prev=s.year,dt=roleDt(s);
- if(s.year+dt>41150){s.year=Math.max(s.year,41150);die(s,'beyond',true);return {auto:true,t:''};}
+ if(s.year+dt>41150){s.year=Math.max(s.year,41150);die(s,(s.xeno&&rkEndOf(s,s.role,rkOf(s)))||'beyond',true);return {auto:true,t:''};}
  s.age+=dt;s.year+=dt;s.era=eraOf(s.year);
  if(s.hp<s.mhp)s.hp=Math.min(s.mhp,s.hp+1+Math.floor(dt/6));
  // 歷史事件
  var hs=G.E.filter(function(e){return e.y&&e.y>prev&&e.y<=s.year&&evOk(s,e,true);}).sort(function(a,b){return a.y-b.y;});
  hs.forEach(function(e){s.queue.push(e.id);});
  // 腐化與嫌疑
- if(s.corr>=100&&!s.f.fallen&&!s.seen.fall){s.queue.unshift('fall');}
- else if(s.susp>=100&&!s.seen.hunted){s.queue.unshift('hunted');}
+ var hum=!s.xeno&&s.role!=='dprince'&&s.role!=='daemon';
+ if(hum&&s.corr>=100&&!s.f.fallen&&!s.seen.fall){s.queue.unshift('fall');}
+ else if(hum&&s.susp>=100&&!s.seen.hunted){s.queue.unshift('hunted');}
  // 年老
  if(!s.queue.length&&s.role!=='servitor'&&oldAge(s)){var r=G.ROLES[s.role];die(s,(G.rkOld&&G.rkOld(s))||(r&&r.old)||'old_common',true);return {auto:true,t:''};}
  while(s.queue.length){var id2=s.queue.shift();var qe2=G.EV[id2];if(qe2&&evOk(s,qe2,true)){return presentEvent(s,qe2);}}
@@ -830,7 +837,7 @@ function choose(s,idx){
  return res;
 }
 function fillerFor(s){
- var F=(G.FILL[s.role]||[]).concat(G.rkFill?G.rkFill(s):[]).concat(G.FILL._);var L=F.filter(function(x){return x!==s.lastFill;});var t=pick(s,L.length?L:F);s.lastFill=t;return t;
+ var F=(G.FILL[s.role]||[]).concat(G.rkFill?G.rkFill(s):[]).concat(G.ROLES[s.role]&&G.ROLES[s.role].nof?[]:G.FILL._);if(!F.length)F=G.FILL._;var L=F.filter(function(x){return x!==s.lastFill;});var t=pick(s,L.length?L:F);s.lastFill=t;return t;
 }
 G.FILL={
  _:['這幾年平淡地過去了。在這個宇宙，平淡就是幸運。','日子一天天過去，你學會了不去想明天。','又過了幾年。帝國照常運轉，你也是。','這段日子沒有什麼值得記下來的事。你把這當成帝皇的恩典。','幾年過去，你身邊換了一批人，有些人調走了，有些人死了。','你習慣了每天的例行公事，也習慣了不問為什麼。'],
@@ -2725,6 +2732,1031 @@ T('custodes',3,{id:'rk_cu_throne',t:'王座殿裡的機器發出了警報。黃�
 };for(var r in F)G.RK[r].fl=F[r];})();
 
 ;
+// ===== 異形族裔：共用框架（種族、世界、出身、身分、名字、天賦）=====
+// 種族：ork 獸人、eld 靈族、druk 黑暗靈族、tau 鈦族、kroot 克魯特、nec 太空死靈（泰倫蟲族不可玩）
+G.RACE={
+ human:{n:'人類'},
+ ork:{n:'獸人',g:0,cr:'腐化',su:'老大的不爽',d:'綠皮的戰爭民族。他們為打架而生，相信只要夠多人「尋思」，東西就會照他們想的運作。'},
+ eld:{n:'靈族',g:1,cr:'色孽的注視',su:'族人的疑慮',d:'古老的種族，曾經統治銀河，後來親手生出了吞噬自己靈魂的神。倖存者靠嚴格的「道途」約束自己。'},
+ druk:{n:'黑暗靈族',g:1,cr:'靈魂乾渴',su:'政敵的猜忌',d:'住在網道深處黑暗城科摩拉的靈族。他們靠別人的痛苦延續生命，否則靈魂會被色孽一點一點吸走。'},
+ tau:{n:'鈦族',g:1,cr:'腐化',su:'以太族的疑心',d:'年輕而團結的種族，以「更大的善」為信念，分成火、土、氣、水、以太五個族群。'},
+ kroot:{n:'克魯特',g:0,cr:'腐化',su:'族群的疑心',d:'會吃下敵人、吸收其特徵來進化的戰士種族，以傭兵身分替鈦帝國和其他勢力作戰。'},
+ nec:{n:'太空死靈',g:0,cr:'瘋病',su:'霸主的猜忌',d:'六千萬年前把靈魂賣給了星神，換來金屬的不朽身軀。如今他們從墳墓世界甦醒，要奪回銀河。'}
+};
+G.XRACES=['ork','eld','druk','tau','kroot','nec'];
+// 年代說明（異形視角）
+G.RACE.ork.ed={strife:'人類的世界彼此隔絕，獸人在銀河各處自生自滅，打完一場仗就找下一場。',gc:'人類的帝皇帶著巨人回來了，一路把綠皮從星系裡清出去。對獸人來說，這只代表又有好打的架了。',heresy:'人類自己打成一團，帝國的邊境到處是缺口。獸人很高興。',apo:'人類的帝國忙著燒自己人，獸人的WAAAGH!在邊境四處開花。',m41:'第41千年末。獸人到處都是，有一個叫加茲庫的大軍閥說自己是高克與莫克的先知。',m42:'銀河裂成兩半，到處都在打仗。對獸人來說，這是最好的時代。'};
+G.RACE.eld.ed={daot:'靈族帝國統治著銀河，沒有疾病，沒有勞苦，只有無窮無盡的享樂。沒有人察覺亞空間深處有東西正在成形。',strife:'靈族帝國的放縱已經到了頂點。少數先知預見了災難，搭上方舟世界離開；大多數人只是繼續狂歡。',gc:'浩劫已經過去近萬年，倖存者住在方舟世界上，沿著道途過著自律的生活。人類的帝國正在擴張。',heresy:'人類的帝國陷入內戰。先知們看見亞空間的潮水在漲，各方舟世界爭論要不要插手。',apo:'人類的帝國被自己的教會吞沒。靈族在網道裡默默守著自己越來越少的族人。',m41:'第41千年末。靈族人口越來越少，混沌、獸人和人類從四面八方壓來。',m42:'大裂隙撕開了銀河，死亡之神伊尼德的信徒開始集結，有人說那是靈族最後的希望。'};
+G.RACE.druk.ed={daot:'科摩拉還只是網道裡一座享樂的港口，靈族帝國最放縱的貴族都在這裡尋歡。',strife:'靈族帝國的放縱正走向頂點。科摩拉的貴族還不知道，災難會讓他們成為少數活下來的人。',gc:'色孽誕生已近萬年。科摩拉的貴族靠別人的痛苦延命，人類的帝國是他們新的獵場。',heresy:'人類的內戰讓銀河到處是逃不掉的獵物。',apo:'人類自相殘殺，掠奪變得更容易了。',m41:'第41千年末。科摩拉的陰謀和突襲一如既往。',m42:'大裂隙撕開之後，亞空間的東西也闖進了科摩拉。這座城從沒這麼危險過。'};
+G.RACE.tau.ed={m41:'第41千年末。鈦帝國以「更大的善」之名不斷擴張，和人類帝國在達摩克利斯灣一帶反覆交戰。',m42:'大裂隙打開了，鈦帝國發動第四次擴張。銀河越亂，願意接受「更大的善」的世界就越多。'};
+G.RACE.kroot.ed=G.RACE.tau.ed;
+G.RACE.nec.ed={m41:'六千萬年的沉睡結束了。墳墓世界一個接一個醒來，發現銀河被一群年輕的種族佔滿了。',m42:'沉默之王回來了。他要讓所有死靈王朝重新聯合起來。'};
+G.eraD=function(s){var R=s.race&&G.RACE[s.race];if(R&&R.ed&&R.ed[s.era0||s.era])return R.ed[s.era0||s.era];var E=G.ERAS[s.era0]||G.ERAS[s.era]||{};return E.d||'';};
+
+// ===== 世界 =====
+[
+ {id:'orkw',n:'一顆被獸人佔據的世界',t:'ork',race:'ork',e:['strife','gc','heresy','apo','m41','m42'],w:1.5,d:'這裡原本住著人類，現在只剩下廢墟、鐵皮堡壘和一片一片的孢子地。天空裡永遠飄著黑煙。'},
+ {id:'ullanor',n:'烏蘭諾',t:'ork',race:'ork',e:['gc'],yr:{gc:[29960,29990]},w:0.8,d:'獸人大帝國的王座世界。上百萬綠皮在這裡聽候一位超大軍閥的號令，他們說，這個帝國比人類的還要大。'},
+ {id:'armash',n:'阿瑪吉頓的灰燼荒原',t:'ork',race:'ork',e:['m41','m42'],w:0.8,d:'人類巢都世界阿瑪吉頓的荒原，獸人在這裡打了一場又一場戰爭，灰燼底下滿是孢子。'},
+ {id:'orkroid',n:'一顆獸人太空岩',t:'ork',race:'ork',e:['gc','heresy','apo','m41','m42'],w:0.5,d:'一顆被掏空、裝上引擎和大砲的小行星，正朝著某個不幸的星系飛去。'},
+ {id:'aemp',n:'靈族帝國的樂園世界',t:'aemp',race:'eld',e:['daot','strife'],yr:{strife:[29690,29716]},w:1,d:'水晶尖塔和懸空花園遍布整顆星球。這裡沒有人需要工作，人們只為追求更強烈的感受而活。'},
+ {id:'cwnew',n:'一座剛逃出浩劫的方舟世界',t:'cw',race:'eld',e:['strife'],yr:{strife:[29722,29730]},w:0.5,ch:'方舟世界',d:'方舟世界在亞空間的尖嘯裡逃離了故鄉。倖存者還在為失去的一切哭泣。'},
+ {id:'biel',n:'方舟世界比爾-漢',t:'cw',race:'eld',e:['gc','heresy','apo','m41','m42'],w:0.45,ch:'比爾-漢',d:'最好戰的方舟世界之一。他們相信靈族有一天能奪回失去的帝國。'},
+ {id:'ulth',n:'方舟世界烏斯維',t:'cw',race:'eld',e:['gc','heresy','apo','m41','m42'],w:0.45,ch:'烏斯維',d:'漂在恐懼之眼邊緣的方舟世界，這裡的先知比任何地方都多，看到的未來也比任何地方都黑暗。'},
+ {id:'iyan',n:'方舟世界伊雅登',t:'cw',race:'eld',e:['gc','heresy','apo','m41','m42'],w:0.4,ch:'伊雅登',d:'以藝術與靈魂石聞名的方舟世界，無盡迴路裡的祖先之魂多得數不清。'},
+ {id:'alai',n:'方舟世界阿萊塔克',t:'cw',race:'eld',e:['gc','heresy','apo','m41','m42'],w:0.4,ch:'阿萊塔克',d:'最嚴守道途的方舟世界。也正因如此，離開道途去當流浪者的人特別多。'},
+ {id:'saim',n:'方舟世界沙伊姆-漢',t:'cw',race:'eld',e:['gc','heresy','apo','m41','m42'],w:0.35,ch:'沙伊姆-漢',d:'喜歡騎著噴射摩托衝鋒的方舟世界，族人分成一個個氏族，彼此較勁。'},
+ {id:'comm',n:'黑暗城科摩拉',t:'comm',race:'druk',e:['gc','heresy','apo','m41','m42'],w:0.8,d:'藏在網道深處的城市，尖塔和刀鋒般的高橋延伸到看不見的地方。天上沒有太陽，只有幾顆被偷來的死星。'},
+ {id:'tauh',n:'鈦星',t:'tau',race:'tau',e:['m41','m42'],w:0.7,ch:'鈦',d:'鈦族的母星，也是鈦帝國的第一個星系。城市整齊而明亮，每個人都知道自己該做什麼。'},
+ {id:'viorla',n:'維歐拉',t:'tau',race:'tau',e:['m41','m42'],w:0.6,ch:'維歐拉',d:'炎熱的雙星世界，以出產最好戰的火族戰士聞名。'},
+ {id:'dalyth',n:'達利斯',t:'tau',race:'tau',e:['m41','m42'],w:0.5,ch:'達利斯',d:'第一次擴張時期建立的星系，人口眾多，曾經擋下人類的大軍。'},
+ {id:'pech',n:'佩克',t:'kroot',race:'kroot',e:['m41','m42'],w:0.5,d:'克魯特的母星，滿是高大的樹林。鈦帝國保護這裡，克魯特則替鈦帝國作戰。'},
+ {id:'tomb',n:'一座甦醒的墳墓世界',t:'tomb',race:'nec',e:['m41','m42'],w:1,d:'地表看起來只是一片荒漠，地底下卻是綿延數千公里的墓穴。綠色的光正一層一層亮起。'}
+].forEach(function(w){G.WORLDS.push(w);});
+
+// ===== 出身 =====
+// lr：出生時直接進入的身分；w：出身權重；race：種族
+(function(){var O={
+ osp:{n:'孢子裡長出來的小子',t:['ork'],race:'ork',lr:'oboy',w:5,s:[3,2,0,1,1,0],cls:0,d:'你從地底的孢子堆裡爬出來，第一件事就是揍了旁邊那個小子一拳。他也揍了你。你們都覺得很開心。'},
+ ogr:{n:'地精',t:['ork'],race:'ork',lr:'ogrot',w:2,s:[0,1,2,1,2,0],cls:0,d:'你和獸人從同一片孢子地長出來，只是小得多、聰明一點、膽子也小很多。獸人管你們叫「地精」，用來跑腿、扛東西，偶爾拿來擋子彈。'},
+ omk:{n:'天生手巧的小子',t:['ork'],race:'ork',lr:'omek',w:2,s:[2,1,3,1,0,0],cls:1,f:'mekknack',d:'你爬出孢子堆時，手裡已經抓著一根扳手。你不知道它是哪來的，但你知道怎麼用。'},
+ owb:{n:'腦袋會嗡嗡響的小子',t:['ork'],race:'ork',lr:'oweird',w:1,s:[2,1,0,1,1,3],cls:0,d:'只要周圍的獸人一吼，你的腦袋就嗡嗡作響，眼睛冒出綠光。其他小子都離你遠遠的。'},
+ aen:{n:'帝國的貴族之子',t:['aemp'],race:'eld',lr:'ayouth',w:2,s:[1,2,2,1,3,2],cls:2,f:'prefall noble',d:'你生在一座懸浮宮殿裡，有上百個僕從。你的家族已經幾千年沒有人做過任何「需要努力」的事。'},
+ aep:{n:'藝術家族之子',t:['aemp'],race:'eld',lr:'ayouth',w:2,s:[1,1,3,1,2,2],cls:1,f:'prefall',d:'你的父母是知名的藝術家，他們的作品能讓看的人哭上三天。最近，他們的作品越來越血腥。'},
+ acw:{n:'方舟世界的孩子',t:['cw'],race:'eld',lr:'ayouth',w:4,s:[1,2,2,2,1,2],cls:1,d:'你生在方舟世界的穹頂花園裡。母親在你出生那天替你準備好了一顆靈魂石，等你長大就會戴在胸前。'},
+ aseer:{n:'先知血脈',t:['cw'],race:'eld',lr:'ayouth',w:1,s:[0,1,2,2,1,4],cls:2,f:'seerline',d:'你的祖先裡出過好幾位先知。你還不會說話時，就會在睡夢中說出還沒發生的事。'},
+ dtb:{n:'真生貴族',t:['comm'],race:'druk',lr:'dyouth',w:1,s:[1,2,2,1,3,1],cls:2,f:'trueborn',d:'你是從母親的身體裡生下來的。在科摩拉，這種出生方式稀有得像一種貴族頭銜，也讓你一出生就有了敵人。'},
+ dvat:{n:'培養槽出生',t:['comm'],race:'druk',lr:'dyouth',w:3,s:[2,3,1,1,1,1],cls:1,d:'你是在血肉工匠的培養槽裡長出來的。真生貴族看不起你們，但在科摩拉，出身沒有比活下去重要。'},
+ dlow:{n:'下層城區的孤兒',t:['comm'],race:'druk',lr:'dyouth',w:2,s:[2,2,1,2,1,1],cls:0,d:'你在科摩拉最底層的貧民區長大，那裡的奴隸和靈族一樣多。你很早就學會，誰的刀快，誰就有飯吃。'},
+ tfi:{n:'火族之子',t:['tau'],race:'tau',lr:'tyouth',w:4,s:[2,3,1,2,1,0],cls:1,f:'cfire',d:'你是火族的一員。從你出生那天起，你的人生就是為了在戰場上替「更大的善」而戰。'},
+ tea:{n:'土族之子',t:['tau'],race:'tau',lr:'tyouth',w:2,s:[1,1,4,2,1,0],cls:1,f:'cearth',d:'你是土族的一員。你的族人建造城市、戰甲和無人機，整個帝國都靠你們的雙手運轉。'},
+ tai:{n:'氣族之子',t:['tau'],race:'tau',lr:'tyouth',w:1.4,s:[0,2,2,2,1,0],cls:1,f:'cair',d:'你是氣族的一員，生在軌道站上。你的骨頭又細又輕，在重力大的星球上走不了多遠，但在太空裡你比誰都自在。'},
+ twa:{n:'水族之子',t:['tau'],race:'tau',lr:'tyouth',w:1.4,s:[1,1,2,1,4,0],cls:1,f:'cwater',d:'你是水族的一員。你們是商人、外交官和翻譯，負責讓其他種族相信「更大的善」。'},
+ tet:{n:'以太族',t:['tau'],race:'tau',lr:'tyouth',w:0.3,s:[1,1,2,4,4,0],cls:2,f:'cether',d:'你是極為稀少的以太族。你額頭上有一道菱形的印記，其他族群的鈦族看見你，都會不自覺地停下腳步。'},
+ kro:{n:'克魯特雛鳥',t:['kroot'],race:'kroot',lr:'kroot',w:1,s:[3,2,1,1,1,0],cls:0,d:'你從蛋裡孵出來，第一口吃的是族裡長者咀嚼過的肉。塑形者說，你吃下的東西，會決定你變成什麼。'},
+ nwa:{n:'沉睡的戰士',t:['tomb'],race:'nec',lr:'nwar',w:4,s:[4,2,0,0,0,0],cls:0,d:'六千萬年前，你是一個有名字、有家人的活人。現在你是一具金屬軀殼，只記得一些模糊的片段。'},
+ nlo:{n:'王朝貴族',t:['tomb'],race:'nec',lr:'nnob',w:1.5,s:[3,3,3,3,3,0],cls:2,d:'生物轉移時，貴族們保住了自己的心智。你記得自己曾經統治過一顆星球，也記得自己為什麼要醒來。'},
+ ncr:{n:'技術神學家',t:['tomb'],race:'nec',lr:'ncry',w:1,s:[2,1,4,2,1,0],cls:1,d:'你曾是死靈王朝的學者，懂得把物理法則當成工具。墓穴裡有一半的機器，只有你知道怎麼喚醒。'}
+};for(var k in O)G.ORIGINS[k]=O[k];})();
+// 出生紀錄（異形）
+G.ORIGINS.nwa.bt=G.ORIGINS.nlo.bt=G.ORIGINS.ncr.bt=function(s){var o=G.ORIGINS[s.origin];return fmtYear(s.year)+'，'+s.wn+'。墓穴的甦醒程序把你從六千萬年的沉睡中喚醒。'+o.d;};
+G.ORIGINS.osp.bt=G.ORIGINS.ogr.bt=G.ORIGINS.omk.bt=G.ORIGINS.owb.bt=function(s){var o=G.ORIGINS[s.origin];return fmtYear(s.year)+'，'+s.wn+'。'+o.d;};
+
+// ===== 身分 =====
+(function(){var R={
+ oboy:{n:'獸人小子',L:170,dt:[3,7],old:'ork_old',dd:'ork_kia',race:'ork'},
+ omek:{n:'技工小子',L:170,dt:[3,7],old:'ork_old',dd:'ork_boom',race:'ork'},
+ oweird:{n:'怪小子',L:150,dt:[3,6],old:'ork_old',dd:'ork_pop',race:'ork'},
+ ogrot:{n:'地精',L:40,dt:[2,4],old:'grot_old',dd:'grot_dead',race:'ork'},
+ ayouth:{n:'靈族少年',L:900,dt:[6,10],old:'ae_old',dd:'ae_stone',race:'eld',span:1},
+ aold:{n:'帝國的享樂者',L:900,dt:[40,90],old:'ae_oldemp',dd:'ae_oldemp',race:'eld',span:1},
+ awar:{n:'守護者',L:900,dt:[20,50],old:'ae_old',dd:'ae_stone',race:'eld',span:1},
+ aseer:{n:'術士',L:950,dt:[20,50],old:'ae_old',dd:'ae_stone',race:'eld',span:1},
+ aout:{n:'流浪者',L:900,dt:[15,40],old:'ae_old',dd:'ae_lost',race:'eld',span:1},
+ abone:{n:'骨歌者學徒',L:950,dt:[25,60],old:'ae_old',dd:'ae_stone',race:'eld',span:1},
+ dyouth:{n:'黑暗靈族少年',L:500,dt:[3,6],old:'dk_drained',dd:'dk_dead',race:'druk',span:1},
+ dkab:{n:'卡巴爾戰士',L:500,dt:[12,30],old:'dk_drained',dd:'dk_dead',race:'druk',span:1},
+ dwych:{n:'巫靈',L:450,dt:[10,25],old:'dk_drained',dd:'dk_arena',race:'druk',span:1},
+ dhaem:{n:'血肉學徒',L:2000,dt:[20,50],old:'dk_haem_old',dd:'dk_dead',race:'druk',span:1},
+ tyouth:{n:'鈦族學員',L:60,dt:[3,4],old:'tau_old',dd:'tau_kia',race:'tau'},
+ tfire:{n:'火族戰士',L:62,dt:[2,4],old:'tau_old',dd:'tau_kia',race:'tau'},
+ tearth:{n:'土族工匠',L:70,dt:[3,5],old:'tau_old',dd:'tau_acc',race:'tau'},
+ tair:{n:'氣族飛行員',L:66,dt:[3,5],old:'tau_old',dd:'tau_void',race:'tau'},
+ twater:{n:'水族使者',L:70,dt:[3,5],old:'tau_old',dd:'tau_kia',race:'tau'},
+ tether:{n:'以太族',L:110,dt:[4,7],old:'tau_aunold',dd:'tau_aundead',race:'tau'},
+ kroot:{n:'克魯特戰士',L:70,dt:[2,4],old:'kroot_old',dd:'kroot_kia',race:'kroot'},
+ nwar:{n:'死靈戰士',L:99999,dt:[8,20],old:'nc_sleep',dd:'nc_phase',race:'nec',span:1},
+ nnob:{n:'死靈領主',L:99999,dt:[8,20],old:'nc_sleep',dd:'nc_phase',race:'nec',span:1},
+ ncry:{n:'技術神學家學徒',L:99999,dt:[8,20],old:'nc_sleep',dd:'nc_phase',race:'nec',span:1}
+};for(var k in R){R[k].nof=1;G.ROLES[k]=R[k];
+ if(R[k].span)R[k].dtf=(function(r){return function(s){var b=ri(s,r.dt[0],r.dt[1]);if(s.span==null)s.span=41150-s.by;var cap=Math.max(2,Math.round(s.span/16));return Math.max(1,Math.min(b,cap));};})(R[k]);}
+})();
+G.XROLE={ork:['oboy','omek','oweird','ogrot'],eld:['ayouth','aold','awar','aseer','aout','abone'],druk:['dyouth','dkab','dwych','dhaem'],tau:['tyouth','tfire','tearth','tair','twater','tether'],kroot:['kroot'],nec:['nwar','nnob','ncry']};
+G.GROUPS.ORK=['oboy','omek','oweird'];G.GROUPS.ORKALL=['oboy','omek','oweird','ogrot'];
+G.GROUPS.ELD=['awar','aseer','aout','abone'];G.GROUPS.DRUK=['dkab','dwych','dhaem'];
+G.GROUPS.TAU=['tfire','tearth','tair','twater','tether'];G.GROUPS.TAUALL=['tfire','tearth','tair','twater','tether','kroot'];
+G.GROUPS.NEC=['nwar','nnob','ncry'];
+
+// ===== 名字 =====
+G.XNAME={
+ ork:function(s){if(s.origin==='ogr')return pick(s,['斯尼克','吉茲','尼布','皮普','斯克里','格里布','佐格','奇特','布里吉','納茲']);return pick(s,['格魯克','斯納加','扎格','莫格','高茲','布魯茲','達克','納茲格','烏格','斯庫布','格里姆加','魯茲','博加','卡格','斯奈克'])+'·'+pick(s,['碎骨','鐵牙','大嘴','紅臉','火手','斷腿','長牙','壞眼','狂吼','鐵顎','撕臉','歪頭']);},
+ eld:function(s){return (s.g==='m'?pick(s,['伊蘭瑟','卡里爾','瑟拉圖因','法爾迪恩','伊瑞斯','塔蘭','維爾里恩','阿爾維斯','索蘭德','卡爾德里斯']):pick(s,['艾莉瑟','瑟妮雅','伊瑞爾','卡琳德拉','菲瑞莎','瑪蕾絲','塔伊娜','莉瑞安','奧蘭妮','薇莎拉']))+'·'+pick(s,['晨星','銀風','靜潮','碎光','長歌','冷焰','遠路','夜露','孤月','霜羽']);},
+ druk:function(s){return (s.g==='m'?pick(s,['維克薩','德拉齊爾','卡里斯','莫格瑞斯','薩茲拉','尼克蘭','瓦爾克','伊斯拉']):pick(s,['伊瑟拉','瑪莉絲','斯庫拉絲','維莉亞','卡瑟兒','莉莎薇','妮希拉','艾芮絲']))+'·'+pick(s,['血月','黑蓮','毒棘','碎刃','夜鞭','鏽鉤','灰燼','剃刀']);},
+ tau:function(s,w){return (w.ch||'鈦')+'·'+pick(s,['卡伊斯','瓦魯','莫恩','薩洛','伊薩','達里','柯拉','歐瑞','瑟克','納烏','卡雅','索維','利恩','米拉']);},
+ kroot:function(s){return pick(s,['格拉克','科爾克','斯拉克','卡羅','烏魯克','克雷什','葛拉','托克','拉克西','奎克']);},
+ nec:function(s){return pick(s,['安赫特','瑟內克','赫卡爾','索薩克','塔門赫','涅弗里','伊姆赫','卡瑟','歐比斯','瑪希','塞特赫','阿蒙赫'])+'·'+pick(s,['永恆者','不朽者','守夜者','未眠者','碎星者','遠征者','審判者','靜默者']);}
+};
+
+// ===== 異形專屬天賦 =====
+['lit','quiet','handy','omni','blood','faith','gene','touch','pariah','mut','whisp','hybrid','eye'].forEach(function(id){G.TALENTS.forEach(function(t){if(t.id===id)t.hum=1;});});
+[
+ {id:'x_big',race:['ork'],n:'特別大隻',r:1,st:{phy:2},d:'體魄 +2。你從孢子堆裡爬出來時，就比旁邊的小子大了一號。'},
+ {id:'x_reck',race:['ork'],n:'俺尋思之力',r:2,m:{luck:7},d:'所有判定 +7%。你覺得行就行。周圍的獸人也覺得行，所以真的行了。'},
+ {id:'x_red',race:['ork'],n:'紅色比較快',r:2,st:{phy:1,ws:1},d:'體魄 +1，武藝 +1。你把所有東西都漆成紅色，包括你自己。'},
+ {id:'x_teef',race:['ork'],n:'一口好牙',r:1,st:{cha:2},d:'魅力 +2。在獸人之間，牙齒就是錢，而你的牙長得又多又快。'},
+ {id:'x_seer',race:['eld'],n:'預言之眼',r:3,st:{psy:2,int:1},d:'靈能 +2，智識 +1。你偶爾會在別人開口前，就聽見他要說的話。'},
+ {id:'x_dance',race:['eld','druk'],n:'戰舞者',r:2,st:{ws:2},d:'武藝 +2。你的動作快得讓對手看不清。'},
+ {id:'x_stone',race:['eld'],n:'澄澈的靈魂石',r:2,fate:1,m:{corr:0.6},d:'命運點 +1，色孽的注視增長 -40%。你的靈魂石格外清澈，像一面守住靈魂的鏡子。'},
+ {id:'x_cruel',race:['druk'],n:'天生的殘忍',r:1,st:{ws:1,cha:1},d:'武藝 +1，魅力 +1。你笑起來很好看，尤其是在別人尖叫的時候。'},
+ {id:'x_cold',race:['druk'],n:'冰冷的心',r:2,m:{corr:0.7},st:{wil:1},d:'意志 +1，靈魂乾渴增長 -30%。你的靈魂比別人耐渴。'},
+ {id:'x_greater',race:['tau'],n:'更大的善',r:1,st:{wil:2},d:'意志 +2。你真心相信，大家一起好，才是真的好。'},
+ {id:'x_aim',race:['tau','kroot'],n:'穩定的準星',r:2,st:{ws:2},d:'武藝 +2。你在訓練場上的成績，讓教官以為儀器壞了。'},
+ {id:'x_beak',race:['kroot'],n:'好胃口',r:1,st:{phy:2},d:'體魄 +2。你什麼都吃得下，而且吃下去的東西都會變成你的一部分。'},
+ {id:'x_spark',race:['nec'],n:'殘存的自我',r:2,st:{wil:2,int:1},d:'意志 +2，智識 +1。生物轉移沒能完全抹去你。你還記得自己是誰。'},
+ {id:'x_living',race:['nec'],n:'精良的活體金屬',r:1,mhp:3,d:'生命上限 +3。你的身體修復得比其他死靈更快。'}
+].forEach(function(t){G.TALENTS.push(t);});
+
+// ===== 命運救回一命的文字（異形） =====
+G.RACE.ork.sv=['一個瘋醫把你從屍堆裡撿回去，給你縫了一個新的手臂。你不確定那原本是誰的，不過很好用。','你被打得只剩一口氣。獸人不太會死，你睡了幾天，傷口就自己長好了，而且你好像變得更大隻。'];
+G.RACE.eld.sv=['你的靈魂石發出微光，把你的靈魂穩穩拉住。醫者在你身邊唱了好幾天的治癒之歌。','骨歌者用靈骨替你接回了斷掉的部分。你醒來時，覺得自己的一部分永遠留在了那個戰場上。'];
+G.RACE.druk.sv=['血肉學徒把你從屍堆裡撿回去，在培養槽裡把你重新長了回來。他說，這筆帳以後再算。','你差一點就死了。不過在科摩拉，只要付得起價錢，死亡從來不是終點。'];
+G.RACE.tau.sv=['醫療無人機在戰場上找到了你。你在醫療艙裡躺了好幾個月，才重新站起來。','你的護盾無人機替你擋下了最後一擊，自己碎成一地。你被救了回來。'];
+G.RACE.kroot.sv=['族人把你拖回營地，塑形者餵你吃了一塊奇怪的肉。你的傷口在幾天內長好了。','你倒在屍體堆裡，醒來時已經有點餓了，所以你吃了身邊的東西。你活了下來。'];
+G.RACE.nec.sv=['你的活體金屬一點一點長回原樣。幾小時後，你從戰場上重新站了起來。','你的身體被相位傳送回墓穴，修復甲蟲爬滿了你的全身。你又醒了過來。'];
+(function(){var b=G.svText;G.svText=function(s){if(s.race&&G.RACE[s.race]&&G.RACE[s.race].sv)return pick(s,G.RACE[s.race].sv);return b(s);};})();
+
+// 種族標籤（出生畫面、分享文字）
+G.gChip=function(s){var R=s.race&&G.RACE[s.race];if(!R)return s.g==='f'?'女':'男';return R.n+(R.g?(s.g==='f'?' · 女':' · 男'):'');};
+G.mLab=function(s,i){var R=s.race&&G.RACE[s.race];if(s.role==='dprince'||s.role==='daemon')return i?'嫌疑':'混沌之力';if(!R)return i?'嫌疑':'腐化';return i?R.su:R.cr;};
+// 異形的「腐化」與「嫌疑」到頂時各自的後果
+ev({id:'x_susp_ork',r:['ORKALL'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'你惹老大不爽太多次了。老大帶著他的頭目們，一路踩著地板走到你面前。',ch:[
+ {l:'先下手為強',k:'phy',d:7,ok:{t:'你一拳打在老大的下巴上，他倒下去就沒再起來。周圍的小子們安靜了一秒，然後開始歡呼你的名字。',susp:-100,merit:8},no:{t:'老大一拳就把你的頭打進了地板。',die:'ork_boss'}},
+ {l:'趴下來認錯',k:'cha',d:6,ok:{t:'老大踩了你幾腳，覺得夠了。你保住了小命，也丟光了面子。',susp:-70,hp:-3},no:{t:'老大不想聽。',die:'ork_boss'}}]});
+ev({id:'x_susp_druk',r:['dyouth','DRUK'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'你的政敵終於湊齊了對付你的證據和刀子。今晚，你的寢室裡會多出幾個不速之客。',ch:[
+ {l:'搶先一步逃走',k:'int',d:7,ok:{t:'你從暗門溜走了，留下一具替身躺在床上。三天後，你的政敵開始一個一個消失。',susp:-80},no:{t:'暗門被封死了。',die:'dk_plot'}},
+ {l:'等他們上門',k:'ws',d:7,ok:{t:'你殺光了刺客，把他們的頭掛在政敵的窗外。沒有人再敢動你。',susp:-80,merit:4},no:{t:'刺客太多了。',die:'dk_plot'}}]});
+ev({id:'x_susp_tau',r:['tyouth','TAU'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'一位以太族把你叫到面前。他沒有生氣，只是很平靜地說，你對「更大的善」的理解，似乎出了點偏差。',ch:[
+ {l:'接受再教育',k:'wil',d:6,ok:{t:'你在重新教育中心待了幾年。出來時，你的想法變得非常簡單，也非常平靜。',susp:-100,st:{int:-1}},no:{t:'你再也沒有離開那裡。',die:'tau_reedu'}},
+ {l:'逃往遠視的飛地',k:'int',d:7,ok:{t:'你偷了一艘船，逃向帝國東邊那些不服以太族的叛徒領地。',die:'tau_enclave'},no:{t:'你在港口被攔了下來。',die:'tau_reedu'}}]});
+ev({id:'x_susp_kroot',r:['kroot'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'族群的長者說你吃了不該吃的東西，身上開始長出不屬於克魯特的特徵。族人圍著你，手裡握著刀。',ch:[
+ {l:'離開族群',ok:{t:'你一個人走進荒野，再也沒有回去。',die:'kroot_exile'}},
+ {l:'證明自己還是克魯特',k:'wil',d:6,ok:{t:'你在族人面前跳完了狩獵之舞，一步都沒錯。長者點頭，讓你留下。',susp:-80},no:{t:'你的腳步亂了。族人把刀刺了下去。',die:'kroot_exile'}}]});
+ev({id:'x_susp_nec',r:['NEC'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'霸主懷疑你在策劃背叛。他把你召到王座前，身邊站著兩排巫妖衛士。',ch:[
+ {l:'跪下宣誓效忠',k:'cha',d:6,ok:{t:'霸主盯著你看了很久，最後揮手讓你退下。',susp:-80},no:{t:'霸主不相信你。',die:'nc_purged'}},
+ {l:'乾脆真的背叛',k:'ws',d:8,ok:{t:'你在王座前發動了政變。等煙霧散去，坐在王座上的是你。',susp:-100,merit:10},no:{t:'巫妖衛士的刀比你快。',die:'nc_purged'}}]});
+ev({id:'x_susp_eld',r:['ayouth','ELD'],pri:6,once:1,c:function(s){return s.susp>=100;},t:'先知議會懷疑你已經偏離了道途。他們要你在眾人面前接受靈魂的審視。',ch:[
+ {l:'接受審視',k:'wil',d:6,ok:{t:'先知們看完你的靈魂，說你還沒走遠。你被要求重新走一條道途。',susp:-100},no:{t:'先知們看見了你靈魂上的裂縫。你被要求離開方舟世界。',role:'aout',susp:-60}},
+ {l:'自己離開',ok:{t:'你不想讓任何人看你的靈魂。你搭上一艘船，成了流浪者。',role:'aout',susp:-60}}]});
+ev({id:'x_corr_eld',r:['ayouth','ELD'],pri:7,once:1,c:function(s){return s.corr>=100;},t:'某天夜裡，你在夢中聽見一個甜美的聲音叫你的名字。你的靈魂石冷得像冰。',ch:[
+ {l:'緊握靈魂石',k:'wil',d:8,ok:{t:'你撐到天亮。那個聲音退去了，但你知道它記住了你。',corr:-50,st:{wil:1}},no:{t:'你的靈魂石裂開了。',die:'ae_slaanesh'}}]});
+ev({id:'x_corr_druk',r:['dyouth','DRUK'],pri:7,c:function(s){return s.corr>=100&&!(s.lastT&&s.lastT.x_corr_druk!=null&&s.turns-s.lastT.x_corr_druk<6);},rep:3,t:'你的靈魂乾渴得發痛，皮膚開始變得像紙一樣薄。再不吸收別人的痛苦，你會被吸乾。',ch:[
+ {l:'立刻去下層城區找獵物',k:'ws',d:6,ok:{t:'你在下層城區挑了幾個奴隸。他們的尖叫讓你重新活了過來。',corr:-60},no:{t:'你挑錯了獵物，對方也是黑暗靈族。你帶著傷逃回家，乾渴更深了。',hp:-3,corr:-20}},
+ {l:'去找血肉學徒',k:'cha',d:6,ok:{t:'血肉學徒替你「補充」了一些。價錢是一個你不想說的秘密。',corr:-60,susp:10},no:{t:'血肉學徒開的價錢你付不起。你只能硬撐。',hp:-2,corr:-15}}]});
+ev({id:'x_corr_nec',r:['NEC'],pri:7,once:1,c:function(s){return s.corr>=100;},t:'你的思緒開始碎裂。你發現自己一直在想剝下活人的皮披在身上，或者把一切都毀掉。',ch:[
+ {l:'抵抗瘋病',k:'wil',d:8,ok:{t:'你讓技術神學家替你重寫了一部分心智。那些念頭退去了，但你不確定退去的是不是只有它們。',corr:-60,st:{int:-1}},no:function(s){return rnd(s)<0.5?{die:'nc_flayer'}:{die:'nc_destroyer'};}},
+ {l:'任由它吞沒你',ok:function(s){return rnd(s)<0.5?{die:'nc_flayer'}:{die:'nc_destroyer'};}}]});
+
+;
+// ===== 叛變原體的飛升：從凡人原體到惡魔親王 =====
+G.DPG={fulgrim:'slaanesh',angron:'khorne',magnus:'tzeentch',mort:'nurgle',pert:'undivided',lorgar:'undivided'};
+G.GODN={khorne:'恐虐',tzeentch:'奸奇',nurgle:'納垢',slaanesh:'色孽',undivided:'混沌萬神'};
+G.DPW={fulgrim:'色孽的魔域邊緣',angron:'血神的戰場',magnus:'巫師之星',mort:'瘟疫之星',pert:'梅德倫加德',lorgar:'西卡魯斯'};
+G.DPY={fulgrim:30006,angron:30008,magnus:30005,mort:30011,pert:30014,lorgar:30014};
+// 飛升的那一刻（各自的版本）
+G.DPA={
+ fulgrim:'伊斯特萬五號的屠殺之後，你拔出了那把從萊爾星帶回來的劍。劍裡的東西終於不再低語，而是直接佔據了你。你被困在自己的身體深處，看著它用你的臉微笑。',
+ angron:'你的腦子裡，屠夫之釘咬得前所未有地深。在一顆被鮮血淹沒的星球上，你聽見有個聲音說：「不會再痛了。」',
+ magnus:'太空野狼燒毀了普羅斯佩羅，你的子嗣在火裡一個一個死去。那個一直在你耳邊說話的存在終於開口：「你想救他們，我可以幫你。」',
+ mort:'你的艦隊困在亞空間裡，整個軍團正在腐爛。你最恨的就是毒和病，現在它們從裡到外吞噬著你的兒子們。有一位慈祥的老人，在船艙深處等你。',
+ pert:'內戰已經結束了，你卻沒有停下來。你在恐懼之眼裡選了一顆世界，開始建造一座永遠不會完工的堡壘。某天，你發現自己已經不需要呼吸了。',
+ lorgar:'這場內戰是你一手策劃的。荷魯斯死了，帝皇坐上了黃金王座，而你終於確定，自己這輩子信仰的神是真的。祂們向你伸出了手。'
+};
+G.DPC={
+ fulgrim:[['讓它吞沒你','你放棄了掙扎。惡魔用你的身體贏了一場又一場仗。直到某一天，你在它最得意的時候奪回了身體，連同它的力量一起。'],['在身體深處反擊','你在自己的身體裡和惡魔打了好幾年。最後，你把它吞了下去。你醒來時，有了一條蛇的尾巴和四隻手臂。']],
+ angron:[['讓憤怒燒掉一切','你最後一次感覺到疼痛，然後是火、是鮮血、是一雙巨大的翅膀。你的兒子們跪在你的腳下，你認不出他們。'],['想起努凱里亞的兄弟們','你想起了在山上戰死的角鬥士兄弟。你想再見他們一面。這個念頭只持續了一瞬間，然後血神把你整個帶走了。']],
+ magnus:[['接受祂的交易','你把整個普羅斯佩羅拉進了亞空間。千子活了下來，你也不再是凡人。你身邊的空氣開始發出藍色的光。'],['只救你的子嗣','你說你只要你的兒子們活下來。那個存在笑了，說「當然」。後來你才明白，祂從來沒說過他們會以什麼樣子活下去。']],
+ mort:[['向那位老人跪下','你跪下了。瘟疫從軍團的身上消失了，或者說，它不再折磨他們，而是成了他們的一部分。死亡守衛從此不會死。'],['用最後的力氣詛咒祂','你詛咒了祂。祂一點也不生氣，只是耐心地等。你撐了很久，最後還是跪了下來。']],
+ pert:[['把怒氣砌進城牆','你把對父親、對兄弟、對整個宇宙的怒氣，都砌進了梅德倫加德的城牆裡。城牆每建一層，你就變得更不像凡人一點。'],['拒絕向任何神低頭','你不向任何一位神下跪。但混沌從來不需要你同意。你成了惡魔親王，自己卻不肯承認。']],
+ lorgar:[['擁抱真正的神','你張開雙臂，讓諸神的光芒穿過你的身體。你從此不再需要祈禱，因為你已經站在祂們身邊。'],['先完成你的經書','你說，還有最後幾章沒寫完。諸神讓你寫完了。等你放下筆，你已經不是凡人了。']]
+};
+G.ROLES.dprince={n:'惡魔親王',L:999999,dt:[300,900],nof:1,dd:'dp_banish'};
+G.ROLES.daemon={n:'惡魔親王',L:999999,dt:[100,400],nof:1,dd:'dp_banish'};
+G.LEGROLES.push('dprince','daemon');
+G.DPK=[30014,30015,30150,30180,30200,30781,31200,32000,33500,35000,37000,39000,40444,40999,41001,41005,41008,41010,41012,41016,41018,41020];
+function dpStep(s,lo,hi){for(var i=0;i<G.DPK.length;i++){var k=G.DPK[i];if(k>s.year)return Math.max(1,Math.min(k-s.year,ri(s,lo,hi)));}return 1;}
+G.ROLES.dprince.dtf=function(s){return dpStep(s,300,900);};
+G.ROLES.daemon.dtf=function(s){return dpStep(s,100,500);};
+function GOD(s){return G.GODN[s.god]||'混沌';}
+function DPn(s){return s.pid?PRI(s).p:s.name;}
+// 原本在 fy 結束的六位原體，改成飛升
+(function(){var e=G.EV.p_fate,c0=e.c;e.c=function(s){return !G.DPG[s.pid]&&c0(s);};})();
+ev({id:'p_apoth',r:['primarch'],pri:9,once:1,c:function(s){return !!G.DPG[s.pid]&&!!s.f.heretic&&s.year>=G.DPY[s.pid];},t:function(s){return G.DPA[s.pid];},ch:[
+ {l:function(s){return G.DPC[s.pid][0][0];},ok:function(s){return {t:G.DPC[s.pid][0][1],fx:function(s){dpBecome(s,G.DPG[s.pid]);}};}},
+ {l:function(s){return G.DPC[s.pid][1][0];},ok:function(s){return {t:G.DPC[s.pid][1][1],fx:function(s){dpBecome(s,G.DPG[s.pid]);}};}}]});
+function dpBecome(s,god){s.god=god;s.f.dprince=1;s.corr=100;s.susp=0;setRole(s,s.pid?'dprince':'daemon');s.mhp+=6;s.hp=s.mhp;s.st.phy=Math.min(15,s.st.phy+2);s.st.psy=Math.min(15,s.st.psy+2);s.fate=Math.max(s.fate,s.pid?3:2);s.title=GOD(s)+'的惡魔親王';logp(s,'你成了'+GOD(s)+'的惡魔親王。凡人的時間對你已經沒有意義。','fate');}
+// 凡人的飛升：混沌信徒、叛徒、女巫也可以繼續玩下去
+(function(){var e=G.EV.cu_ascend;e.ch[0]={l:'握住祂的手',k:'wil',d:8,ok:{t:'你握住了那隻手。你的骨頭裂開，皮膚燒成灰，新的身體從灰燼裡站了起來。',go:'dm_choose'},no:{die:'spawn',abs:1}};})();
+ev({id:'dm_choose',q:1,r:['cultist','traitor','witch'],t:'伸手的是哪一位神？',ch:[
+ {l:'恐虐，鮮血之神',ok:{t:'你的身上長出了黃銅的盔甲，手裡多了一把渴血的斧頭。',fx:function(s){dpBecome(s,'khorne');}}},
+ {l:'奸奇，變化之神',ok:{t:'你的皮膚上浮現出不斷變換的符文，你能看見一千種可能的未來。',fx:function(s){dpBecome(s,'tzeentch');}}},
+ {l:'納垢，瘟疫之神',ok:{t:'你的身體開始腐爛，卻再也不會死。蒼蠅在你身邊嗡嗡地唱歌。',fx:function(s){dpBecome(s,'nurgle');}}},
+ {l:'色孽，享樂之神',ok:{t:'你變得美得讓人無法直視，凡人只要看你一眼就會為你瘋狂。',fx:function(s){dpBecome(s,'slaanesh');}}}]});
+G.ENDS.dp_banish={n:'被放逐回亞空間',r:3,a:1,t:'你在現實宇宙的身體被摧毀，靈魂被扔回了亞空間。也許一千年後，你會再回來。也許那時已經沒有人記得你的名字。'};
+G.ENDS.dprince.t='你以惡魔親王的身分度過了好幾個世紀。帝國的史書裡有你的名字，寫在「應當毀滅之物」那一頁。到了第四十二千年，你依然在亞空間裡等著下一次降臨。';
+// 原體版本的結局：寫到第四十二千年
+var DPEND={
+ fulgrim:'你在恐懼之眼裡度過了萬年，追逐每一種新的感受。第四十二千年，你重新回到現實宇宙，靈族的鳳凰王們聽說了消息，開始拿起武器。你笑了。這會很有趣。',
+ angron:'你被放逐了很多次，每一次都帶著更深的憤怒回來。第四十二千年，你再一次降臨，一路殺向泰拉。你被擋了下來，被扔回血神的領域，但你知道你還會回來。你一直都會。',
+ magnus:'你重建了普羅斯佩羅，也親手燒過芬里斯的冰原。大裂隙撕開之後，你的巫師之星在銀河上空發著藍光。你依然相信，知識本身沒有善惡。你只是不再確定，自己還算不算一個「人」。',
+ mort:'大裂隙打開後，你對極限星域發動了瘟疫戰爭，和復活的兄弟基里曼正面交手。你沒有贏，也沒有輸。你回到瘟疫之星，繼續照料你的花園。慈祥的老人說，總有一天整個銀河都會長滿祂的花。',
+ pert:'你在梅德倫加德的城牆後面待了一萬年，每一座堡壘都比上一座更堅固，卻沒有一座讓你滿意。第四十二千年，鋼鐵勇士又一次從恐懼之眼裡出來。你沒有跟去，你還有城牆要蓋。',
+ lorgar:'你在恐懼之眼深處冥想了一萬年。懷言者還在傳頌你的經書，有人說你在等待什麼，有人說你已經得到了答案。第四十二千年，你的名字再次在燃燒的世界裡被唸出來。'
+};
+for(var k in DPEND){G.ENDS[PRI({pid:k}).end].t=DPEND[k];G.ENDS[PRI({pid:k}).end].n=PRI({pid:k}).p+'：永恆的惡魔親王';}
+ev({id:'dp_m42',r:['dprince','daemon'],pri:9,once:1,c:function(s){return s.year>=41020;},t:'第四十二千年。銀河被大裂隙撕成兩半，亞空間的潮水湧進了現實宇宙。對你來說，這是最好的時代。',ch:[
+ {l:'降臨，大肆享受這個時代',ok:function(s){return {die:s.pid?PRI(s).end:'dprince',abs:1};}},
+ {l:'留在亞空間裡，繼續等待',ok:function(s){return {die:s.pid?PRI(s).end:'dprince',abs:1};}}]});
+// ===== 歷史事件（惡魔親王視角） =====
+ev({id:'dp_siege',y:30014,r:['dprince'],t:'泰拉之圍。皇宮的城牆在你面前燃燒，你的兄弟荷魯斯就在軌道上的旗艦裡等著父親。',ch:[
+ {l:'衝向皇宮',k:'ws',d:8,ok:{t:'你殺穿了禁軍的防線，幾乎看見了皇宮的大門。但就在這時，荷魯斯死了。',merit:8},no:{t:'禁軍和帝國之拳擋住了你。你的身體被砍碎，花了好幾天才重新長回來。',hp:-6,merit:3}},
+ {l:'在城外享受屠殺',ok:function(s){return {t:'泰拉的城市一座一座在你腳下燃燒。'+(s.god==='khorne'?'血神很高興。':'諸神都在看著你。'),merit:6};}}]});
+ev({id:'dp_flight',y:30015,r:['dprince'],t:function(s){return '荷魯斯死了，帝皇坐上了黃金王座，再也沒有站起來。叛軍潰散了，所有人都在逃往恐懼之眼。你也必須決定要去哪裡。';},ch:[
+ {l:function(s){return '在'+(G.DPW[s.pid]||'恐懼之眼')+'安頓下來';},ok:function(s){return {t:'你在恐懼之眼裡找到了一個地方，用意志把它捏成你想要的樣子。'+(G.DPW[s.pid]||'它')+'從此屬於你。',f:'dworld',merit:4};}},
+ {l:'帶著軍團一路殺回去',k:'ws',d:8,ok:{t:'你一路撤退，一路燒毀經過的每一顆星球。忠誠派追了你好幾年，最後放棄了。',merit:6},no:{t:'忠誠派的艦隊攔住了你。你的軍團損失了一半，才逃進了恐懼之眼。',hp:-5}}]});
+ev({id:'dp_legionwar',y:30150,r:['dprince'],t:'恐懼之眼裡，叛變軍團開始互相廝殺。他們搶奪奴隸、基因種子和戰艦。有人說在斯卡拉索斯，吞世者燒掉了整支帝皇之子的艦隊。',ch:[
+ {l:'坐看兄弟們互相殘殺',k:'int',d:7,ok:{t:'你等到他們打完了，才出手收拾殘局。你的領域又擴大了一倍。',merit:5},no:{t:'有人察覺你在看戲，把戰火引到了你的地盤上。',hp:-4}},
+ {l:'親自加入混戰',k:'ws',d:7,ok:{t:'你在一場戰爭中打敗了一位兄弟的軍團。他會記得這件事。',merit:6},no:{t:'你被兄弟的軍團包圍，逃回了自己的領域。',hp:-5}}]});
+ev({id:'dp_rubric',y:30180,r:['dprince'],c:function(s){return s.pid==='magnus';},t:'千子的身上開始變異，有的長出羽毛，有的變成一團肉。你最寵愛的兒子阿里曼說，他找到了一個咒語，可以拯救他們。',ch:[
+ {l:'阻止他',k:'psy',d:9,ok:{t:'你察覺得太晚了。咒語已經施下，大部分千子化成了灰，只剩空盔甲還在行走。你把阿里曼流放了出去。',merit:3},no:{t:'你沒能阻止。咒語把你的兒子們變成了灰，他們的盔甲從此只靠一縷靈魂在動。',hp:-3}},
+ {l:'讓他試試看',ok:{t:'阿里曼施下了咒語。變異停止了，因為大部分千子都化成了灰。你看著那些空蕩蕩的盔甲在走廊裡行走，一句話也沒說。'}}]});
+ev({id:'dp_crusade1',y:30781,r:['dprince'],t:'一個叫阿巴頓的戰士重組了荷魯斯的殘部，自稱「黑色軍團」。他第一次從恐懼之眼出擊，向帝國宣戰。他派人來問你願不願意助他一臂之力。',ch:[
+ {l:'派出你的戰士',ok:{t:'你的戰士加入了阿巴頓的黑色遠征。他在帝國的邊境燒出了一條血路，然後退回了恐懼之眼。',merit:4}},
+ {l:'嘲笑他',k:'cha',d:7,ok:{t:'你說，你不替荷魯斯的跟班做事。阿巴頓沒有回應，但他記住了。',st:{wil:1}},no:{t:'阿巴頓的使者在你面前燒掉了你的旗幟，然後消失了。你的戰士們議論紛紛。',merit:-2}}]});
+ev({id:'dp_arma1',y:40444,r:['dprince'],c:function(s){return s.pid==='angron';},t:'一個凡人邪教在巢都世界阿瑪吉頓召喚了你。你率領著惡魔大軍降臨，所過之處只剩下骨頭。',ch:[
+ {l:'殺光整顆星球',k:'ws',d:8,ok:{t:'你殺到泰拉派來的援軍都不敢靠近，直到一群穿著銀色盔甲的戰士出現。他們念著你聽不懂的經文，把你扔回了亞空間。',merit:10},no:{t:'銀色盔甲的戰士早就在等你了。你連一半的城市都沒燒完，就被趕了回去。',hp:-4,merit:4}},
+ {l:'直接找最強的對手',k:'phy',d:8,ok:{t:'你和一群銀甲戰士打了三天三夜，他們死了一半才把你放逐。帝國事後把整顆星球所有目擊者都封了口。',merit:10},no:{t:'銀甲戰士的大師用一把燃燒的劍刺穿了你。你回到了亞空間，帶著一肚子火。',hp:-6}}]});
+ev({id:'dp_rift',y:40999,r:['dprince','daemon'],t:'第十三次黑色遠征。卡迪亞陷落了，銀河從中間被撕開一道巨大的裂縫。亞空間的潮水湧進了現實宇宙。',ch:[
+ {l:'穿過裂縫降臨',k:'wil',d:7,ok:{t:'你在一顆又一顆的星球上降臨，帝國根本來不及反應。',merit:8},no:{t:'裂縫的另一邊，一群凡人修女用信仰之火把你燒了回去。',hp:-5}},
+ {l:function(s){return s.pid==='magnus'?'先去燒芬里斯':'守著你的領域，看戲';},ok:function(s){return s.pid==='magnus'?{t:'你率領千子攻上了芬里斯，太空野狼的冰原燒了好幾個月。這是你等了一萬年的復仇。',merit:10}:{t:'你等著看帝國怎麼收拾這個爛攤子。答案是：收拾不了。',merit:3};}}]});
+ev({id:'dp_guilli',y:41001,r:['dprince'],t:'消息傳遍了亞空間：你的兄弟羅伯特·基里曼從一萬年的停滯中醒過來了。他帶著新的戰士，發動了一場新的遠征。',ch:[
+ {l:'冷笑',ok:function(s){return {t:s.pid==='mort'?'你恨他。你的瘟疫已經在等他了。':'你說，他醒來的時間剛好，來得及看帝國怎麼結束。',merit:2};}},
+ {l:'有一點想見他',k:'wil',d:7,ok:{t:'你想起了大遠征時兄弟們圍著營火的夜晚。然後你把這個念頭吞了下去。',st:{wil:1}},no:{t:'那個念頭比你想的還難吞下去。諸神看見了你的猶豫。',hp:-2}}]});
+ev({id:'dp_plague',y:41010,r:['dprince'],c:function(s){return s.pid==='mort';},t:'瘟疫戰爭開始了。你率領死亡守衛湧進極限星域，要讓基里曼親手建立的每一顆星球都長滿蒼蠅。',ch:[
+ {l:'親自和基里曼決鬥',k:'ws',d:9,ok:{t:'你在伊亞克斯的戰場上和基里曼交手，兩個人都流了血。你退回亞空間時在笑，因為他身上帶走了你的毒。',merit:10},no:{t:'基里曼的劍差點斬斷你的翅膀。你帶著傷退回瘟疫之星。',hp:-6,merit:4}},
+ {l:'讓瘟疫替你打仗',k:'int',d:8,ok:{t:'三顆世界在一年內全都死了，又以另一種方式活了過來。慈祥的老人很高興。',merit:8},no:{t:'帝國的醫療修女和清洗艦隊擋住了你的瘟疫。',merit:2}}]});
+ev({id:'dp_return',y:41016,r:['dprince'],c:function(s){return s.pid==='angron'||s.pid==='fulgrim';},t:function(s){return s.pid==='angron'?'血神把你重新捏了出來，比以前更大，更憤怒。你的吞世者跪了一地，你的目標只有一個：泰拉。':'你在亞空間裡玩膩了。你回到現實宇宙，一路尋找新的享受。靈族的方舟世界一個一個收到了警告。';},ch:[
+ {l:function(s){return s.pid==='angron'?'直奔泰拉':'去找靈族的麻煩';},k:'ws',d:8,ok:{t:'一路上所有擋路的東西都被你撕碎了。整個帝國都在顫抖。',merit:10},no:{t:'帝國和靈族聯手設下了陷阱，你的大軍被困了好幾年。',hp:-5,merit:3}},
+ {l:'先讓凡人怕你',k:'cha',d:7,ok:{t:'你所到之處，凡人開始崇拜你。你還沒開打，城市就自己開了門。',merit:7},no:{t:'凡人沒有崇拜你，而是拼死抵抗。你不得不親自動手。',hp:-3,merit:3}}]});
+// ===== 隨機事件（惡魔親王） =====
+ev({id:'dp_world',r:['dprince','daemon'],w:12,rep:3,t:function(s){return '你的領域又變了形狀。'+(s.god==='khorne'?'黃銅的城牆下流著血河。':s.god==='nurgle'?'腐爛的花園裡開出了新的花。':s.god==='tzeentch'?'水晶塔一夜之間換了位置。':s.god==='slaanesh'?'宮殿裡的歌聲讓凡人聽了就再也不想離開。':'它反映著你此刻的心情。');},ch:[
+ {l:'用意志重塑它',k:'wil',d:7,ok:{t:'你的領域變得更大、更穩固，也更像你。',merit:4},no:{t:'亞空間的潮水撕走了你領域的一角。',hp:-2}},
+ {l:'派戰士去搶奪更多',k:'ws',d:7,ok:{t:'你吞併了鄰近一個惡魔的領域。',merit:5},no:{t:'鄰居比你想的還難纏。',hp:-3}}]});
+ev({id:'dp_rival',r:['dprince'],w:10,rep:3,t:function(s){var o=Object.keys(G.DPG).filter(function(k){return k!==s.pid;});var b=pick(s,o);s.tmpb=b;return '你的兄弟'+G.PR[b].p+'派人送來一封信。說是信，其實是一份宣戰書。';},ch:[
+ {l:'正面迎戰',k:'ws',d:8,ok:function(s){return {t:'你打敗了'+G.PR[s.tmpb].p+'的大軍，把他的旗幟掛在你的王座後面。',merit:6};},no:function(s){return {t:G.PR[s.tmpb].p+'的大軍打進了你的領域，你花了很久才把他們趕出去。',hp:-5};}},
+ {l:'和他談條件',k:'cha',d:7,ok:function(s){return {t:'你們達成了協議，一起去搶帝國的星球。這份協議大概能維持一百年。',merit:4};},no:function(s){return {t:'談判變成了打架。你們打了一場，誰都沒占到便宜。',hp:-3};}}]});
+ev({id:'dp_cult',r:['dprince','daemon'],w:11,rep:3,t:'現實宇宙裡，一群凡人邪教徒正在用你的名字舉行儀式，想把你召喚出來。',ch:[
+ {l:'回應召喚',k:'psy',d:7,ok:{t:'你穿過裂縫降臨，那顆星球在三天內陷入瘋狂。邪教徒們歡呼著死去。',merit:6},no:{t:'儀式出了錯，你被困在半途，在亞空間的夾縫裡飄了很久。',hp:-3}},
+ {l:'讓他們再求久一點',ok:{t:'你讓他們等了五十年。他們的孫子終於把儀式做對了，獻上的祭品也更多。',merit:3}}]});
+ev({id:'dp_gk',r:['dprince','daemon'],w:9,rep:2,c:function(s){return s.year>31000;},t:'一群穿著銀色盔甲的戰士找到了你在現實宇宙裡的藏身處。他們念著你的真名。',ch:[
+ {l:'殺光他們',k:'ws',d:9,ok:{t:'你殺了他們一半，剩下的撤退了。他們會帶著更多人回來。',merit:7},no:{t:'他們的經文燒穿了你的身體。你差一點就被放逐了。',hp:-6}},
+ {l:'逃回亞空間',k:'int',d:7,ok:{t:'你在他們念完經文之前就消失了。',merit:1},no:{t:'他們封住了裂縫，你只能硬闖過去。',hp:-4}}]});
+ev({id:'dp_father',r:['dprince'],w:6,rep:2,t:'在亞空間深處，你又一次看見了黃金王座上的那道光。它好像在看著你。',ch:[
+ {l:'對祂咆哮',ok:{t:'你咆哮了很久。那道光沒有回應，就像祂一萬年來從沒回應過你一樣。',merit:2}},
+ {l:'靜靜看著',k:'wil',d:8,ok:{t:'你看了很久。你想起了很多事，然後讓自己忘掉。',st:{wil:1}},no:{t:'那道光太亮了，你的眼睛燒了起來。',hp:-3}}]});
+ev({id:'dp_game',r:['dprince','daemon'],w:8,rep:2,t:function(s){return '諸神又在玩祂們的「大遊戲」。'+GOD(s)+'要你去破壞另一位神的計畫。';},ch:[
+ {l:'照辦',k:'int',d:7,ok:function(s){return {t:'你成功了。'+GOD(s)+'很滿意，給了你更多的力量。',merit:6,st:{psy:1}};},no:{t:'另一位神的惡魔設下了陷阱，你被打得很慘。',hp:-4}},
+ {l:'表面照辦，暗中保留實力',k:'cha',d:8,ok:{t:'你做了一半，留了一半。神沒有發現，或者發現了，覺得很有趣。',merit:4},no:function(s){return {t:GOD(s)+'發現了。祂收回了一部分給你的力量。',st:{phy:-1},hp:-2};}}]});
+ev({id:'dp_raid',r:['dprince','daemon'],w:10,rep:3,c:function(s){return s.year>30200;},t:'一位混沌領主帶著戰幫來找你，說他要去攻打一顆帝國的星球，希望你給他祝福。',ch:[
+ {l:'親自帶隊',k:'ws',d:7,ok:{t:'你親自降臨，那顆星球在一天之內就陷落了。混沌領主跪在你面前，說他永遠是你的僕人。',merit:6},no:{t:'星球上有一整個戰團的星際戰士。你不得不撤退。',hp:-4}},
+ {l:'只給他祝福',ok:{t:'你給了他一份「禮物」。他打贏了，也長出了一條觸手。',merit:3}}]});
+ev({id:'dm_first',r:['daemon'],w:12,once:1,t:'你剛剛成為惡魔親王。亞空間裡比你古老的惡魔們看著你，有些想吃了你，有些想拉攏你。',ch:[
+ {l:'先殺一個立威',k:'ws',d:7,ok:{t:'你撕碎了第一個靠近你的惡魔。其他的都退開了。',merit:5},no:{t:'你選錯了對手。你差一點就成了別人的晚餐。',hp:-4}},
+ {l:'找一個靠山',k:'cha',d:7,ok:{t:'一位古老的大魔接納了你，代價是你欠祂一個人情。',merit:3},no:{t:'你找的靠山轉手把你賣了。',hp:-3}}]});
+ev({id:'dm_mortal',r:['daemon'],w:8,rep:2,t:'你想起了自己還是凡人的時候，想起了某張早就記不清的臉。',ch:[
+ {l:'把那段記憶燒掉',ok:{t:'你燒掉了它。從此你再也想不起自己曾經是誰。',merit:2,st:{wil:1}}},
+ {l:'留著它',k:'wil',d:7,ok:{t:'你把它藏在心裡最深的地方。諸神不知道你還有這個東西。',st:{wil:1}},no:{t:'諸神發現了那段記憶，把它拿去當成玩具。',hp:-2}}]});
+G.FILL.dprince=['在亞空間裡，一百年和一天沒有什麼不同。','你的領域裡又多了幾千個靈魂。你沒有去數。','凡人的帝國換了好幾個高領主，你一個名字都沒記住。','你在王座上坐了很久，看著亞空間的潮水來了又走。','你的戰士們在現實宇宙裡打著一場又一場仗，你偶爾會看一眼。'];
+G.FILL.daemon=G.FILL.dprince;
+
+;
+var _rks=G.RKS.m;G.RKS.m=0.4;
+;
+// ===== 獸人：WAAAGH! =====
+function okk(s){return s.f.klan_goff?'鐵心氏族':s.f.klan_sun?'惡日氏族':s.f.klan_skull?'死顱氏族':s.f.klan_moon?'壞月氏族':s.f.klan_axe?'血斧氏族':'你的氏族';}
+G.ORKBOSS=function(s){return s.era==='m41'||s.era==='m42'?'加茲庫':s.year<29999&&s.year>29900?'烏爾拉克':'某個大軍閥';};
+// 階級
+RK('oboy',{t:['獸人小子','硬漢小子','頭目','軍閥','大軍閥'],eff:{1:{mhp:2},2:{st:{phy:1}},3:{mhp:2,st:{cha:1}},4:{st:{phy:1,cha:1}}},end:{3:'ork_warlord',4:'ork_wb'},
+ fl:{2:['你的小子們每天都在打架，你每天都去把他們打一頓。這叫管理。'],3:['你的地盤越來越大，敢跟你吵架的小子越來越少。這讓你有點無聊。'],4:['整個星區的獸人都在喊你的名字。你走路時，地面會震。']}});
+P('oboy',0,{m:6,n:3,t:'營地裡有個大塊頭的硬漢小子一直在欺負人。其他小子在旁邊起鬨，說誰能把他打趴，誰就是新的硬漢。',ch:[
+ ['衝上去揍他','phy',4,'你一拳把他打進泥巴裡。小子們歡呼著把你舉起來，你成了硬漢小子。','他一拳把你打進泥巴裡。小子們歡呼著把他舉起來。你爬起來，覺得下次會贏。',{hp:-2}],
+ ['先偷他的斧頭','int',4,'你偷走了他的斧頭，再用那把斧頭敲他的頭。這招很狡猾，但獸人覺得狡猾也是一種兇狠。你成了硬漢小子。','他發現斧頭不見了，直接用頭撞你。你倒下時還握著他的斧頭。',{hp:-2}]],
+ dec:['在旁邊跟著起鬨','你喊得最大聲。打架很好玩，看人打架也很好玩。']});
+P('oboy',1,{m:10,n:3,t:'頭目被一發砲彈炸成了孢子。剩下的小子們吵成一團，每個人都覺得自己應該當老大。',ch:[
+ ['把最吵的那個打倒','ws',5,'你打倒了最吵的，然後是第二吵的，然後是第三吵的。第四個沒等你過去就閉嘴了。你成了頭目。','第四個比你還能打。你被打到一邊，看著他當上了頭目。',{hp:-3}],
+ ['大喊「俺是老大！」','cha',5,'你喊得太大聲了，大家都相信了。俺尋思，相信就是真的。你成了頭目。','沒有人相信。有人朝你扔了一隻斯奎格。',{hp:-1}]],
+ dec:['讓他們先打，你在旁邊吃東西','你一邊吃斯奎格一邊看他們打。最後贏的那個成了頭目，他看你的眼神有點敬佩。']});
+P('oboy',2,{m:16,n:4,t:'你的小子越來越多，營地已經裝不下了。附近還有另外兩個頭目，他們也這麼覺得。',ch:[
+ ['把他們的小子全部打服','ws',6,'你打了三天三夜。打完之後，三個營地的小子都跟著你。你成了軍閥，有了自己的旗子和一台搶來的戰車。','你只打服了一個營地。另一個頭目把你打回了自己的地盤。',{hp:-3}],
+ ['請另外兩個頭目吃飯，然後揍他們','int',6,'這是血斧氏族教你的戰術。人類管這叫「埋伏」。你成了軍閥。','他們也是這樣想的。三個頭目在飯桌上打成一團，誰也沒贏。',{hp:-2}]],
+ dec:['先去找更大的仗打','你帶著小子們去找人類打架。地盤的事以後再說。',{merit:2}]});
+P('oboy',3,{m:24,n:4,t:function(s){return '你的軍閥名聲傳遍了整個星區。小子們開始自己跑來加入，越來越多，越來越吵。所有的獸人都感覺到了：一場大WAAAGH!要來了，問題是誰來帶頭。';},ch:[
+ ['爬到最高的廢墟上大喊WAAAGH!','cha',7,'你的吼聲傳遍了整顆星球。所有獸人都跟著喊了起來。從今天起，這是你的WAAAGH!，你是大軍閥。','另一個軍閥喊得比你大聲。你只好帶著自己的人加入他的WAAAGH!。'],
+ ['打敗星區裡最強的軍閥','ws',8,'你砍下了他的頭，戴上了他的盔甲。高克與莫克顯然看中了你。你成了大軍閥。','他比你更大、更綠、更兇。你帶著傷撤退了。',{hp:-4}]],
+ dec:['俺還不夠大','你說你還不夠大。小子們覺得這是獸人說過最奇怪的話。']});
+RK('omek',{t:['技工小子','技工','大技工'],eff:{1:{st:{int:1}},2:{st:{int:1},mhp:2}},end:{2:'ork_bigmek'},
+ fl:{1:['你的工坊裡堆滿了搶來的零件，有些還在冒煙。'],2:['你的工坊大到要用三台車才能搬完，每台車都是你做的，每台都會爆炸。']}});
+P('omek',0,{m:6,n:3,t:'老技工被自己做的大砲炸飛了。工坊空了，小子們拿著壞掉的東西在門口排隊。',ch:[
+ ['接手工坊','int',4,'你把一把壞掉的槍改成了三根槍管。它開火時大家都很滿意，特別是沒被打到的那些。你成了技工。','你修好的第一把槍在主人手裡爆炸了。主人不太高興。',{hp:-2}],
+ ['先把工坊漆成黃色','cha',4,'俺尋思黃色的工坊做出來的東西比較好用。小子們也這麼尋思，所以真的比較好用了。你成了技工。','黃色的漆不夠，你只漆了一半。半個工坊做出來的東西只有一半能用。']],
+ dec:['繼續當學徒','你繼續替別的技工遞扳手。扳手有時候會被丟回來。']});
+P('omek',1,{m:14,n:4,t:'軍閥說他要一個大技工，要能做出「最大、最吵、最會爆炸」的東西。',ch:[
+ ['做一台超大的戰鬥巨像','int',6,'你用三台搶來的人類戰車和一座教堂的鐘樓，拼出了一台高克的巨像。它走路時整個營地都在晃。你成了大技工。','巨像走了三步就倒了，壓扁了半個營地。軍閥說下次再試試。',{hp:-2}],
+ ['做一把休克攻擊槍','int',7,'這把槍會把一隻小鼻涕精直接傳送到敵人的腦袋裡。效果很難形容，但軍閥很喜歡。你成了大技工。','鼻涕精傳送到了你自己的腦袋裡。你頭痛了好幾個禮拜。',{hp:-3}]],
+ dec:['繼續修小東西','你說大東西會爆炸，小東西也會，但比較小。']});
+RK('oweird',{t:['怪小子','怪頭'],eff:{1:{st:{psy:1,wil:1}}},end:{1:'ork_warphead'}});
+P('oweird',0,{m:10,n:4,t:'WAAAGH!的能量越來越強，你的腦袋快要炸了。有個老怪頭說，只要你撐得住，就能學會控制它。',ch:[
+ ['把能量往天上吐','psy',5,'你張開嘴，一道綠色的閃電劈進了雲裡。你沒有爆炸。從今天起，大家叫你怪頭。','你吐歪了，閃電劈中了軍閥的戰車。軍閥派人把你綁在一根柱子上當避雷針。',{hp:-3}],
+ ['用意志壓住它','wil',6,'你咬著牙撐過了這一場WAAAGH!。從此以後，你可以決定綠光要往哪裡打。你成了怪頭。','你撐不住，眼睛冒出綠煙，昏了好幾天。',{hp:-2}]],
+ dec:['離大家遠一點','你一個人躲到營地的角落，腦袋嗡嗡響。這樣比較安全，對大家都是。']});
+RK('ogrot',{t:['地精','地精工頭','地精革命領袖'],eff:{1:{st:{cha:1}},2:{st:{cha:1,wil:1}}},end:{2:'grot_rev'}});
+P('ogrot',0,{m:5,n:3,t:'地精監工被一頭斯奎格吃掉了。其他地精都在看你，好像你知道該怎麼辦。',ch:[
+ ['大聲下命令','cha',4,'你站到箱子上大吼，其他地精居然照做了。獸人看了很滿意，讓你當地精工頭。','你吼了一聲，自己先被嚇到。其他地精笑了你一整天。'],
+ ['先藏好最好的那份糧食','int',4,'你把糧食分給聽話的地精，不聽話的就沒得吃。這叫「管理」。你成了地精工頭。','糧食被一個獸人小子發現，整袋拿走了。你挨了一頓打。',{hp:-1}]],
+ dec:['低頭做事','你繼續扛彈藥。不出頭的地精活得比較久。']});
+P('ogrot',1,{m:12,n:4,c:function(s){return s.age>=6;},t:'地精們私下傳著一個想法：如果所有地精一起反抗，獸人也打不過他們。他們說，這叫「地精革命」。',ch:[
+ ['領導革命','cha',6,'你們偷走了獸人的槍和一台小型戰車。整個營地亂成一團，最後一群地精插上了自己的旗子。你成了地精革命領袖。','革命持續了大約十分鐘。獸人覺得很好笑，打了你們一頓就算了。',{hp:-3}],
+ ['先偷偷準備武器','int',6,'你花了好幾年藏槍和彈藥。等你們起事時，獸人根本來不及反應。你成了地精革命領袖。','獸人找到了你的武器庫，拿去用了。他們還誇你很會撿東西。']],
+ dec:['這太危險了','你說還不是時候。其他地精很失望，但也鬆了一口氣。']});
+// 身分選擇與氏族
+ev({id:'o_klan',r:['oboy','omek','oweird'],pri:5,once:1,c:function(s){return s.turns>=2;},t:'營地裡有好幾個氏族，每個都說自己最厲害。一個老硬漢小子問你要跟誰混。',ch:[
+ {l:'鐵心氏族：最兇、最直接',ok:{t:'你剪了一個鐵心的髮型，穿上黑白格紋。打架就是要正面打，這才叫獸人。',f:'klan_goff',st:{phy:1}}},
+ {l:'惡日氏族：紅的跑得快',ok:{t:'你加入了惡日氏族，把所有東西都漆成紅色。大家都知道，紅的跑得比較快。',f:'klan_sun',st:{ws:1}}},
+ {l:'死顱氏族：藍色比較幸運',ok:{t:'你把身上塗滿了藍色。死顱氏族的小子相信藍色會帶來好運，也相信撿到的東西就是自己的。',f:'klan_skull',fx:function(s){s.m.luck+=3;}}},
+ {l:'壞月氏族：牙齒長得最快',ok:{t:'你加入了壞月氏族。你們的牙齒長得特別快，所以特別有錢。',f:'klan_moon',st:{cha:1}}},
+ {l:'血斧氏族：會用人類的戰術',ok:{t:'你加入了血斧氏族。你們穿迷彩、講戰術，其他獸人說你們太像人類了，有點噁心。',f:'klan_axe',st:{int:1}}}]});
+// ===== 日常事件 =====
+ev({id:'o_waaagh',r:['ORK'],w:14,rep:3,t:function(s){return G.ORKBOSS(s)+'站在一座廢墟上，舉起他的大斧頭吼了一聲。整個營地的小子都跟著吼了起來：WAAAGH!';},ch:[
+ {l:'吼得比誰都大聲',k:'phy',d:5,ok:{t:'你吼到喉嚨都啞了。所有人都感覺到你的WAAAGH!，連天上的雲都在晃。',merit:4,st:{cha:1}},no:{t:'你吼得太用力，咳出了一顆牙。旁邊的小子立刻撿走了。',merit:1}},
+ {l:'吼完直接衝出去',k:'ws',d:5,ok:{t:'你第一個衝進敵陣，砍翻了一排人類。後面的小子們跟上來時，戰鬥已經快結束了。',merit:5},no:{t:'你衝得太快，一個人衝進了敵人的火網。你被打得渾身是洞，又笑著站了起來。',hp:-3,merit:2}}]});
+ev({id:'o_red',r:['ORK'],w:12,rep:2,t:'你搶來了一輛人類的車，跑得很慢。旁邊的技工說：「俺尋思，你把它漆成紅的，它就會跑快一點。」',ch:[
+ {l:'漆成紅的',k:'cha',d:4,ok:{t:'你把車漆成了紅色。它真的跑快了，快到煞車都沒用。你開著它撞穿了一座人類的碉堡。',merit:4},no:{t:'漆不夠，你只漆了一半。車只快了一半，跑起來一直往右轉。',merit:1}},
+ {l:'裝更多引擎',k:'int',d:5,ok:{t:'你裝了三個引擎。車子快到飛了起來。你也不知道它怎麼停下來的，但你活下來了。',merit:4},no:{t:'三個引擎一起爆炸了。你被炸飛到營地的另一頭，覺得很好玩。',hp:-3}}]});
+ev({id:'o_dakka',r:['ORK'],w:11,rep:2,t:'你覺得你的槍不夠吵。技工問你要什麼，你說：「更多達卡！」',ch:[
+ {l:'加兩根槍管',k:'int',d:4,ok:{t:'你的槍現在有三根槍管，開火時聲音大到你自己都聽不見。命中率沒有變好，但敵人比較怕了。',st:{ws:1}},no:{t:'第三根槍管裝反了，對著你自己的臉。你在最後一秒發現，只燒掉了一點眉毛。',hp:-1}},
+ {l:'把整把槍漆成紅的',ok:{t:'子彈沒有變快，但你覺得變快了。你開槍開得更開心了。',merit:2}}]});
+ev({id:'o_think',r:['ORK'],w:10,rep:2,t:'你撿到一把人類的槍，裡面沒有能源包，按扳機也沒反應。旁邊的地精說它壞了。',ch:[
+ {l:'俺尋思它能射',k:'wil',d:5,ok:{t:'你相信它能射，周圍的小子們也相信它能射。你按下扳機，它真的射了。沒有人知道為什麼，大家都覺得這很正常。',merit:3,f:'reckon'},no:{t:'你相信得不夠用力。槍沒有射，你只好拿它當棍子敲人。這也很好用。',merit:1}},
+ {l:'拿去給技工看',ok:{t:'技工把它拆開，把零件裝到了一台戰車上。那台戰車後來多了一根會發光的管子，沒人知道是做什麼的。'}}]});
+ev({id:'o_squig',r:['ORKALL'],w:9,rep:2,t:'一隻斯奎格在營地裡亂跑，一路咬人。牠只有一張大嘴，嘴裡全是牙。',ch:[
+ {l:'抓起來吃掉',k:'phy',d:4,ok:{t:'你抓住牠，把牠吃了。斯奎格很好吃，特別是會咬人的那種。',hp:2},no:function(s){return s.role==='ogrot'&&rnd(s)<0.3?{die:'ork_eaten'}:{t:'斯奎格先咬了你一口，然後跑掉了。',hp:-2};}},
+ {l:'馴服牠當坐騎',k:'cha',d:5,ok:{t:'你騎著斯奎格在營地裡彈來彈去。小子們都很羨慕，地精們都很害怕。',merit:2,st:{cha:1}},no:{t:'斯奎格把你甩進了一堆孢子裡。你爬出來時頭上長了一朵菇。',hp:-1}}]});
+ev({id:'o_teef',r:['ORKALL'],w:8,rep:2,t:'你的嘴裡又長出了幾顆新牙。在獸人之間，牙齒就是錢。',ch:[
+ {l:'去技工那裡改裝武器',ok:{t:'你付了一把牙，換到一把更大、更吵的槍。',st:{ws:1}}},
+ {l:'找瘋醫做個手術',k:'phy',d:5,ok:{t:'瘋醫給你裝了一隻鐵爪。他說原本那隻手比較好看，但這隻比較好用。',mhp:2,st:{phy:1}},no:{t:'瘋醫裝錯了，你的新手臂偶爾會自己打人。有時候打的是你自己。',hp:-2}},
+ {l:'存起來',ok:{t:'你把牙藏在一個罐子裡。罐子後來被一個死顱小子撿走了。'}}]});
+ev({id:'o_loot',r:['ORK'],w:10,rep:2,t:'你們攻下了一個人類的據點。地上停著一輛幾乎沒壞的人類戰車。',ch:[
+ {l:'「這是俺的了」',k:'phy',d:5,ok:{t:'你一腳踢開艙門，把裡面的人類丟出去，在車身上畫了一張大嘴。現在它是獸人的戰車了。',merit:4},no:{t:'裡面還有一個人類在開砲。你被轟出去十幾公尺，戰車被別的小子搶走了。',hp:-3}},
+ {l:'拆了給技工',ok:{t:'你把它拆成零件扛回營地。技工用它做了三台別的東西，每台都會爆炸。',merit:2}}]});
+ev({id:'o_gork',r:['ORK'],w:7,rep:2,t:'營火旁，兩個小子在吵架：高克和莫克，到底誰比較厲害？',ch:[
+ {l:'高克，因為他兇狠但狡猾',ok:{t:'另一個小子說，莫克才是，因為他狡猾但兇狠。你們打了一架，誰也沒贏。這個問題一萬年來都沒有答案。',st:{phy:1}}},
+ {l:'莫克，因為他狡猾但兇狠',ok:{t:'另一個小子說，高克才是，因為他兇狠但狡猾。你們打了一架，打完都覺得自己贏了。',st:{int:1}}},
+ {l:'兩個一起拜',k:'cha',d:4,ok:{t:'你說高克和莫克是兄弟，一起拜最保險。大家都覺得你很聰明，雖然不知道為什麼。',st:{cha:1}},no:{t:'兩邊的小子都覺得你在找打。他們一起打了你。',hp:-2}}]});
+ev({id:'o_human',r:['ORK'],w:10,rep:3,t:function(s){return s.year>=30000||s.year<29800?'人類的士兵在一條戰壕後面排成一排，用細細的雷射槍朝你們射擊。':'人類的軍隊來了，帶頭的是一些穿著亮閃閃盔甲的巨人。';},ch:[
+ {l:'直接衝進戰壕',k:'ws',d:5,ok:{t:'你跳進戰壕，揮著斧頭殺了一圈。人類打得不錯，你很開心。',merit:4},no:{t:'你中了一發大砲，被炸成兩半。還好只是差一點。',hp:-4,merit:1}},
+ {l:'先叫地精去探路',ok:{t:'地精們去探路，大部分沒有回來。你知道哪邊有地雷了。',merit:2}}]});
+ev({id:'o_stormboy',r:['oboy'],w:7,once:1,t:'一群風暴小子在營地裡試飛他們的火箭背包。有一個小子撞上了旗桿，大家笑了一整天。',ch:[
+ {l:'也背一個試試',k:'phy',d:5,ok:{t:'你飛了起來，飛得很高，然後掉進敵人的陣地正中間。這是你這輩子最好的一場仗。',merit:5},no:{t:'你的火箭只噴了一邊，你在空中轉了好幾十圈才掉下來。',hp:-3}},
+ {l:'站在旁邊笑',ok:{t:'你笑得太用力，一個風暴小子降落在你頭上。',hp:-1}}]});
+ev({id:'o_speed',r:['ORK'],w:7,rep:2,t:'速度狂們在荒原上辦了一場比賽。規則只有一條：最快的贏，撞翻別人可以加分。',ch:[
+ {l:'開你的紅車參賽',k:'phy',d:5,ok:{t:'你撞翻了四台車，第一個衝過終點。你得到了一條燃燒的輪胎當獎品。',merit:3,st:{cha:1}},no:{t:'你被撞進了一條溝裡。車沒事，你斷了兩根骨頭。',hp:-3}},
+ {l:'在終點線埋炸彈',k:'int',d:4,ok:{t:'炸彈炸翻了第一名。大家都覺得你很狡猾，特別是莫克的信徒。',merit:2},no:{t:'你記錯了終點線的位置，炸飛的是你自己的車。',hp:-2}}]});
+ev({id:'o_dok',r:['ORK'],w:6,rep:2,t:'營地的瘋醫說他最近在研究一種新手術，想找個小子試試。',ch:[
+ {l:'自願',k:'phy',d:6,ok:{t:'瘋醫給你換了一顆更大的心臟，聽說是從一頭巨獸身上挖的。你變得更壯了。',mhp:3},no:{t:'瘋醫把你的腦子跟一隻斯奎格的對調了。過了幾個禮拜，他又換了回來。大概吧。',st:{int:-1}}},
+ {l:'推一個地精去',ok:{t:'瘋醫在那個地精身上做了實驗。地精現在有四隻手，工作效率高了不少。'}}]});
+ev({id:'o_grotkick',r:['oboy','omek','oweird'],w:6,rep:2,t:'一個地精把你的彈藥扛錯了地方。',ch:[
+ {l:'踢他一腳',ok:{t:'你踢了他一腳，他飛了好遠。踢地精是獸人生活的重要部分。'}},
+ {l:'教他怎麼扛',k:'cha',d:4,ok:{t:'地精學會了。下一場仗，他把彈藥準時送到了你手上。',merit:2},no:{t:'他學不會，你只好踢他一腳。'}}]});
+ev({id:'o_eld',r:['ORK'],era:['gc','heresy','apo','m41','m42'],w:6,rep:2,t:'一群尖耳朵的靈族從一道發光的門裡跳出來，又快又準地射倒了一排小子，然後又不見了。',ch:[
+ {l:'追進那道門',k:'phy',d:6,ok:{t:'你追進門裡，揍翻了幾個尖耳朵才被傳送出來。你掉在一顆完全不認識的星球上，馬上開始找架打。',merit:5},no:{t:'門在你面前關上了。你一頭撞在石頭上。',hp:-2}},
+ {l:'等他們下次再來',k:'int',d:5,ok:{t:'你在門口埋了一堆炸彈。下一次他們出來時，你聽見了很好聽的爆炸聲。',merit:4},no:{t:'他們沒有再從那裡出來，炸彈後來炸了你自己的人。'}}]});
+ev({id:'o_tau',r:['ORK'],era:['m41','m42'],w:8,rep:2,t:'鈦族的戰鬥服從很遠的地方射擊，你還沒看見人就倒了好幾個小子。藍皮的那群人不喜歡近身打架。',ch:[
+ {l:'衝過去跟他們近身打',k:'phy',d:6,ok:{t:'你冒著槍林彈雨衝到了他們面前。鈦族的戰士一看見你就開始後退。你追著他們跑了一整天。',merit:5},no:{t:'你在半路上被打成了篩子。小子們把你拖了回去。',hp:-4}},
+ {l:'搶他們的槍',k:'int',d:6,ok:{t:'你搶到了一把脈衝步槍。技工把它改成了三根槍管。它現在更吵了，準度變差了，但你很喜歡。',merit:3,st:{ws:1}},no:{t:'那把槍有自爆裝置。你的手被燒黑了。',hp:-2}}]});
+ev({id:'o_nec',r:['ORK'],era:['m41','m42'],w:6,rep:2,t:'一群金屬骷髏從地底下爬了出來。你打倒一個，它過一會兒又站起來了。',ch:[
+ {l:'太好了，打不完的架',k:'ws',d:6,ok:{t:'你把金屬骷髏拆成一塊一塊，它們就站不起來了。你帶了一個骷髏頭回營地當紀念品。',merit:5},no:{t:'綠光掃過你的手臂，手臂直接散成了灰。瘋醫後來給你裝了一隻新的。',hp:-4}},
+ {l:'搶它們的金屬',k:'int',d:6,ok:{t:'你撿了一堆會自己修復的金屬回去給技工。他用這些東西做了一台永遠打不壞的車。',merit:4},no:{t:'你撿的金屬在半夜自己爬走了。'}}]});
+// 技工
+ev({id:'o_kff',r:['omek'],w:9,rep:2,t:'軍閥說砲彈太多了，問你能不能做一個東西讓砲彈打不進來。',ch:[
+ {l:'做一個能量力場',k:'int',d:6,ok:{t:'你用一台搶來的發電機和一堆電線，做出了一個綠色的力場。砲彈打在上面彈開了。小子們一直往力場外面伸手玩。',merit:5},no:{t:'力場打開的時候，也把你的頭髮全都燒光了。',hp:-2}},
+ {l:'俺尋思把車漆藍就好',k:'cha',d:6,ok:{t:'藍色比較幸運，大家都知道。砲彈真的少打中了幾發。',merit:3},no:{t:'砲彈不知道藍色比較幸運。',hp:-2}}]});
+ev({id:'o_boom',r:['omek'],w:8,rep:2,t:'你剛做好一門新的大砲，它在工坊裡發出奇怪的嗡嗡聲。',ch:[
+ {l:'拿去前線試射',k:'int',d:6,ok:{t:'第一砲就把敵人的指揮所炸飛了。第二砲炸飛了旁邊的山。第三砲你沒敢打。',merit:5},no:{t:'砲管在第二發的時候爆開，炸飛了半個工坊。',hp:-4}},
+ {l:'先在營地裡試試',k:'int',d:5,ok:{t:'營地被炸掉了一角。沒關係，大家正好想換個地方住。',merit:2},no:function(s){return rnd(s)<0.25?{die:'ork_boom'}:{t:'大砲在你面前炸開。你被炸到營地外面去了。',hp:-3};}}]});
+// 怪小子
+ev({id:'o_zap',r:['oweird'],w:10,rep:3,t:'戰鬥正激烈，周圍的小子們吼得越來越大聲，你的腦袋開始冒綠光。',ch:[
+ {l:'朝敵人發射',k:'psy',d:5,ok:{t:'一道綠色的光從你嘴裡噴出去，敵人的坦克融成了一灘。小子們歡呼起來。',merit:5},no:function(s){return rnd(s)<0.2?{die:'ork_pop'}:{t:'光從你的耳朵噴了出來，打中了自己人。',hp:-3};}},
+ {l:'把整群小子傳送到敵人後面',k:'psy',d:6,ok:{t:'你把一整群小子傳送到了敵人的指揮所裡。他們很驚訝，敵人更驚訝。',merit:6},no:{t:'你把他們傳送到了一座湖的正中間。大部分小子會游泳，大概。',merit:-1}}]});
+// 地精
+ev({id:'g_runtherd',r:['ogrot'],w:10,rep:3,t:'地精監工拿著一根長棍子，把你們趕去扛砲彈。',ch:[
+ {l:'認真扛',k:'phy',d:4,ok:{t:'你扛得又快又穩。監工今天只打了你一下。',merit:2},no:{t:'你被砲彈壓倒了。監工打了你好幾下，叫你爬起來繼續扛。',hp:-1}},
+ {l:'偷偷溜走',k:'int',d:4,ok:{t:'你躲在一堆廢鐵後面睡了一個下午。',st:{int:1}},no:{t:'監工發現了。你被罰扛雙份。',hp:-1}}]});
+ev({id:'g_shoot',r:['ogrot'],w:9,rep:3,t:'獸人們衝上去打架了，地精被留在後面拿著小槍亂射。',ch:[
+ {l:'認真瞄準',k:'ws',d:4,ok:{t:'你打中了一個人類的軍官。沒有獸人看到，但你自己知道。',merit:2,st:{ws:1}},no:{t:'你打中了一個獸人的屁股。他轉過頭來，你趕快跑。',hp:-1}},
+ {l:'撿屍體上的好東西',k:'int',d:4,ok:{t:'你撿到了一把人類的手槍和一包餅乾。今天是好日子。',merit:1},no:{t:'屍體還沒死透。',hp:-2}}]});
+ev({id:'g_dream',r:['ogrot'],w:6,rep:2,t:'晚上，你和其他地精躲在帳篷裡，小聲說著如果世界上沒有獸人會怎麼樣。',ch:[
+ {l:'說出你的夢想',k:'cha',d:4,ok:{t:'你說你想要一台自己的車和一頂高帽子。大家都覺得這是很偉大的夢想。',st:{cha:1}},no:{t:'有個獸人聽見了。他沒說什麼，只是把你的帽子拿走了。'}},
+ {l:'叫大家小聲點',ok:{t:'你們安靜下來。外面傳來獸人的鼾聲，像在打雷。'}}]});
+// ===== 戰爭（獸人視角）=====
+ev({id:'o_ullanor',y:30000,r:['ORKALL'],t:'人類的帝皇帶著一大群穿盔甲的巨人來到了烏蘭諾。超大軍閥烏爾拉克的帝國有上百萬小子，這是獸人有史以來最大的一場仗。',ch:[
+ {l:'衝向人類的帝皇',k:'ws',d:9,ok:{t:'你看見了一個金光閃閃的巨人，和另一個穿白盔甲的巨人並肩作戰。你沒能靠近他們，但你殺了一大堆人類。烏爾拉克最後還是死了，獸人帝國散了。你帶著一群小子逃了出去。',merit:12,f:'ullanor'},no:{t:'你被那些穿白盔甲的巨人砍倒了。你醒來時，戰場上全是獸人的屍體。你偷偷爬走了。',hp:-5,f:'ullanor'}},
+ {l:'搶一艘船先跑',k:'int',d:6,ok:{t:'你偷了一艘船逃出了烏蘭諾。後來你聽說，那場仗之後，人類的帝皇就回家了，留下另一個巨人當老大。',merit:3,f:'ullanor'},no:{t:'船被打下來了。你在烏蘭諾的荒原上躲了好幾年。',hp:-4,f:'ullanor'}}]});
+ev({id:'o_armag2',y:40941,r:['ORKALL'],c:function(s){return s.world==='armash'||s.world==='orkw';},t:'加茲庫說高克與莫克在他夢裡說話，叫他去打一顆叫阿瑪吉頓的人類世界。他帶著上百萬小子出發了，你也在裡面。',ch:[
+ {l:'跟著加茲庫衝鋒',k:'ws',d:7,ok:{t:'你們差點就拿下了整顆星球。最後有個戴著鐵爪手的人類老政委把你們擋了下來。加茲庫說，下次再來。',merit:10,f:'armag'},no:{t:'人類的巢都比你想的還難打。你被炸飛了好幾次，最後撤回了荒原。',hp:-5,f:'armag'}},
+ {l:'去荒原上搶東西',k:'int',d:6,ok:{t:'你在灰燼荒原上搶了一堆人類的油料和戰車。仗打輸了，但你過得很好。',merit:5,f:'armag'},no:{t:'人類的騎兵在荒原上巡邏。你被追了好幾天。',hp:-3,f:'armag'}}]});
+ev({id:'o_armag3',y:40998,r:['ORKALL'],c:function(s){return s.world==='armash'||s.world==='orkw'||s.world==='orkroid';},t:'加茲庫回來了，這次他帶著整片天空的太空岩，再次撲向阿瑪吉頓。第三次阿瑪吉頓戰爭開始了，而且好像永遠不會結束。',ch:[
+ {l:'搭太空岩直接撞下去',k:'phy',d:7,ok:{t:'你的太空岩砸進了人類的城市，你從火裡爬出來就開始打。這場仗打了好幾年，你每天都很開心。',merit:10,f:'armag'},no:{t:'你的太空岩被人類的軌道砲打成了碎片。你摔在荒原上，斷了好幾根骨頭。',hp:-5,f:'armag'}},
+ {l:'跟著那個老政委的屁股追',k:'ws',d:7,ok:{t:'你在一座燃燒的巢都裡看見了那個戴鐵爪手的老人。他很老了，還在打。你很佩服他，然後朝他開了一槍。沒打中。',merit:8,f:'armag'},no:{t:'老人身邊的士兵比你想的還多。你被打得滿地找牙。真的是滿地找牙，那可是錢。',hp:-4,f:'armag'}}]});
+ev({id:'o_m42',y:41005,r:['ORKALL'],t:'天上裂開了一道大縫，人類說那叫大裂隙。所有星球都在打仗，到處都是混沌、人類、尖耳朵和金屬骷髏。小子們說，這是高克與莫克送來的禮物。',ch:[
+ {l:'WAAAGH!',k:'phy',d:5,ok:{t:'你吼了一聲，帶著小子們衝向最近的戰場。從今以後，架永遠打不完了。',merit:6},no:{t:'你吼得太興奮，從車上掉了下來。',hp:-2,merit:2}},
+ {l:'先去搶混沌的東西',k:'int',d:6,ok:{t:'混沌的戰士身上有很多尖尖的裝飾。技工說這些東西很適合裝在車上。',merit:5},no:{t:'混沌的戰士身上還有很多尖尖的東西，而且會咬人。',hp:-3}}]});
+// ===== 結局 =====
+(function(){var E={
+ ork_kia:{n:'戰死，然後長出更多小子',r:1,t:'你倒在戰場上，笑著死去。你的身體化成了孢子，飄進泥土裡。幾年後，那裡長出了一大群新的小子，每一個都跟你一樣愛打架。'},
+ ork_old:{n:'大到門都進不去',r:2,t:'獸人不會老，只會越長越大。你最後大到連自己的戰車都坐不進去，只好下來用走的。你在一場WAAAGH!裡衝在最前面，被一發軌道砲轟成了孢子。這是獸人能想到最好的死法。'},
+ ork_boss:{n:'惹老大不爽',r:1,t:'老大一拳把你打死了。小子們看了一會兒，就繼續去打別的架了。在獸人之間，這不是什麼大事。'},
+ ork_boom:{n:'被自己的發明炸飛',r:2,t:'你最得意的發明在試射時爆炸了，你和半個工坊一起飛上了天。小子們都說這是你做過最壯觀的東西。'},
+ ork_pop:{n:'腦袋爆了',r:2,t:'WAAAGH!的能量太強，你的腦袋像熟透的果子一樣爆開了，濺了周圍的小子一身綠光。他們覺得很好看。'},
+ ork_eaten:{n:'被斯奎格吃掉',r:2,t:'一隻斯奎格把你一口吞了下去。牠打了一個嗝，跳走了。'},
+ ork_warlord:{n:'軍閥',r:3,t:'你當了一輩子的軍閥，打過的仗多得數不清。你最後死在一場特別好玩的仗裡，小子們把你的頭盔掛在旗桿上，繼續打下去。'},
+ ork_wb:{n:'大軍閥：星區燃燒',r:4,h:1,t:'你的WAAAGH!席捲了整個星區，上百顆星球在你腳下燃燒。人類把你的名字寫進了戰史，寫在「最危險的異形」那一頁。你最後在一場超大的仗裡戰死，你的孢子飄滿了整顆星球。幾百年後，那裡長出了一個新的大軍閥。'},
+ ork_bigmek:{n:'大技工',r:3,t:'你做過會飛的戰車、會走路的大砲，還有一台能把整座城市傳送走的機器（只成功過一次）。你最後被自己的發明炸飛了，那是你做過最大的一次爆炸。小子們永遠記得它。'},
+ ork_warphead:{n:'怪頭',r:3,t:'你成了怪頭，能隨意把綠色的閃電打進敵人的陣地。有一天，一場特別大的WAAAGH!讓你的腦袋裝不下了。你在一片綠光中消失，據說有人在另一個星系看見你掉了下來，還在笑。'},
+ grot_dead:{n:'地精的命',r:1,t:'你在戰場上被一顆流彈打死了，也可能是被某個獸人踩死的。沒有人注意到，因為地精一直都是這樣死的。'},
+ grot_old:{n:'活得很久的地精',r:2,t:'你活了很久，比大部分地精都久。你學會了什麼時候該躲，什麼時候該跑，什麼時候該假裝很忙。你最後在一個安靜的晚上睡著了，再也沒醒來。這對地精來說是很奢侈的死法。'},
+ grot_rev:{n:'地精革命',r:4,h:1,t:'你領導的地精革命成功了。至少成功了好幾個禮拜。你們佔領了一座獸人的工廠，造了自己的車和槍，還選出了第一位地精國王：你。最後獸人們回來了，覺得這一切很好笑。你被打死時戴著一頂很高的帽子。'}
+};for(var k in E)G.ENDS[k]=E[k];})();
+G.FILL.oboy=['你打了很多架，有些贏了，有些輸了。全部都很好玩。','你和小子們在營火旁比誰的疤比較多。你贏了。','又過了幾年。你又長大了一點。','你搶了一些東西，吃了一些斯奎格，揍了一些小子。很好的幾年。'];
+G.FILL.omek=['你做了一台新的機器，它會爆炸。你做了另一台，它也會爆炸。','你的工坊冒了好幾年的黑煙。小子們說那是進步的味道。'];
+G.FILL.oweird=['你在營地的角落嗡嗡作響了好幾年。','有幾次你不小心把自己傳送到了別的地方，走了好幾天才回來。'];
+G.FILL.ogrot=['你扛了好幾年的彈藥，被踢了好幾年。','你偷偷存了一點東西，藏在一個獸人不會去的地方。','你學會了在獸人打架時躲在最安全的地方。'];
+
+;
+// ===== 靈族：方舟世界、道途、浩劫 =====
+function CWN(s){return s.chap||'方舟世界';}
+function CWOK(s){return !s.f.prefall||!!s.f.fallsurvivor||!!s.f.cwexile;}
+function PFL(s){return !!s.f.prefall&&!s.f.fallsurvivor&&!s.f.cwexile;}
+// 成年時選擇道途
+ev({id:'a_path',r:['ayouth'],pri:7,once:1,c:function(s){return s.age>=20&&!s.f.prefall;},t:function(s){return '你成年了。在'+CWN(s)+'，每個靈族都要選一條「道途」，一輩子專心走好它，好讓自己的心不被慾望吞沒。長老問你選哪一條。';},ch:[
+ {l:'戰士之道',ok:{t:'你先在守護者的隊伍裡學會了用槍。戰士之道的神殿就在不遠處，等你準備好。',role:'awar',st:{ws:1}}},
+ {l:'先知之道',k:'psy',d:4,b:function(s){return s.f.seerline?20:0;},ok:{t:'先知們看了你一眼，就讓你走進了水晶穹頂。你開始學習閱讀命運之線。',role:'aseer',st:{psy:1}},no:{t:'你的靈能還不夠強。先知們讓你先去當守護者，等幾百年後再說。',role:'awar'}},
+ {l:'骨歌者之道',k:'int',d:4,ok:{t:'你被送到骨歌者的工坊，學著用歌聲讓靈骨長成你想要的形狀。',role:'abone',st:{int:1}},no:{t:'靈骨不聽你的歌。工匠們建議你先去當守護者。',role:'awar'}},
+ {l:'離開道途，到外面看看',ok:{t:'你受不了一輩子只走一條路。你帶著靈魂石離開了方舟世界，成了流浪者。',role:'aout',susp:20,st:{wil:1}}}]});
+// 浩劫之前的靈族
+ev({id:'a_path_pf',r:['ayouth'],pri:7,once:1,c:function(s){return s.age>=20&&!!s.f.prefall;},t:'你成年了。帝國裡的每個人都在追求更極端的感受，派對一場比一場瘋狂。少數先知站在街角，說災難要來了，但沒人理他們。',ch:[
+ {l:'加入狂歡',ok:{t:'你加入了一個享樂教團。第一個晚上你就做了一件以前想都不敢想的事，第二個晚上你已經覺得那不夠了。',role:'aold',corr:15}},
+ {l:'追隨先知，登上方舟',era:['strife'],k:'wil',d:5,ok:{t:'你跟著先知們登上了一艘巨大的方舟。他們說，只要離開得夠遠，也許還來得及。',role:'awar',f:'cwexile',st:{wil:1}},no:{t:'你在碼頭猶豫了太久，方舟已經走了。你只好回到城裡。',role:'aold',corr:10}},
+ {l:'研究亞空間',k:'psy',d:5,ok:{t:'你成了學者，研究亞空間裡那股越來越強的力量。你越研究越害怕。',role:'aseer',f:'warpscholar'},no:{t:'你研究得太深，有東西開始研究你。',role:'aold',corr:20}}]});
+ev({id:'a_feast',r:['aold','aseer'],c:PFL,w:12,rep:3,t:'一場持續了七年的派對還沒有結束。主人說，下一個節目會讓所有人永生難忘。',ch:[
+ {l:'參加',ok:{t:'你參加了。你確實永生難忘，雖然你寧可忘掉。',corr:15,merit:2}},
+ {l:'中途離開',k:'wil',d:6,ok:{t:'你走了。背後傳來的笑聲讓你一整夜都睡不著。',corr:-5,st:{wil:1}},no:{t:'你想走，但腳一直往回走。',corr:12}}]});
+ev({id:'a_art',r:['aold','aseer'],c:PFL,w:10,rep:3,t:'你創作了一件藝術品，想讓看到的人感受到前所未有的情緒。',ch:[
+ {l:'追求極致的美',k:'cha',d:6,ok:{t:'作品讓整座城市的人哭了三天。你成了名人。',merit:4,corr:5},no:{t:'作品沒有人在乎。你開始想，是不是需要一點更刺激的東西。',corr:8}},
+ {l:'追求極致的痛',k:'int',d:6,ok:{t:'作品讓看的人尖叫，然後愛上那種尖叫。你在城裡的地位越來越高。',merit:5,corr:15},no:{t:'作品嚇壞了你自己。',corr:10,hp:-1}}]});
+ev({id:'a_warn',r:['aold','aseer'],c:PFL,w:7,rep:2,t:'一位年老的先知抓住你的手，說亞空間裡有東西正在被你們的慾望餵大，等它長成了，所有靈族都會被吃掉。',ch:[
+ {l:'聽他說完',k:'wil',d:6,ok:{t:'你聽完了，心裡發冷。你開始減少參加派對。',corr:-15,f:'warned'},no:{t:'你聽完了，然後去參加下一場派對，假裝沒聽過。',corr:5}},
+ {l:'笑著推開他',ok:{t:'你推開了他。後來你常常想起他的眼神。',corr:8}}]});
+ev({id:'a_daot_human',r:['aold','aseer'],era:['daot'],c:PFL,w:6,once:1,t:'聽說銀河的另一邊，有一個叫「人類」的年輕種族正在擴張，他們造了很多會思考的機器。',ch:[
+ {l:'去看看他們',k:'int',d:5,ok:{t:'你去了一顆人類的殖民星。他們吵鬧、短命，卻很有活力。你覺得他們像小孩子。',st:{int:1}},no:{t:'人類的機器把你當成入侵者，你被趕了出去。',hp:-2}},
+ {l:'不屑一顧',ok:{t:'你說，短命的種族不值得關心。'}}]});
+ev({id:'a_fall',y:29720,r:['aold','ayouth','awar','aseer','aout','abone'],c:function(s){return !!s.f.prefall||!!s.f.cwexile;},t:function(s){return s.f.cwexile||s.wt==='cw'?'在遙遠的亞空間裡，靈族帝國的心臟發出了一聲尖叫。你站在方舟的穹頂下，感覺到億萬個靈魂在同一瞬間被吞掉。一位新的神誕生了，祂的名字是色孽。':'天空在一瞬間變成了紫色。你聽見了一聲尖叫，從你自己的靈魂深處傳出來。億萬個靈族在同一瞬間死去，一位新的神誕生了。祂正在一個一個吸走所有靈族的靈魂。';},ch:[
+ {l:'握緊靈魂石，逃',c:function(s){return !s.f.cwexile&&s.wt!=='cw';},k:'wil',d:8,b:function(s){return s.f.warned?15:0;},ok:{t:'你搭上最後一艘逃離的船，穿過正在崩塌的天空。你活了下來，成了方舟世界上的一個守護者。你再也不參加派對了。',role:'awar',f:'fallsurvivor',corr:-40},no:{die:'ae_fall'}},
+ {l:'逃進網道深處的科摩拉',c:function(s){return !s.f.cwexile&&s.wt!=='cw';},k:'int',d:7,ok:{t:'你逃進了網道。科摩拉的貴族們躲過了這一劫，但他們很快就發現，那位新的神還在一點一點地喝他們的靈魂。從今天起，你是黑暗靈族了。',fx:function(s){s.race='druk';s.f.fallsurvivor=1;setRole(s,'dkab');s.corr=40;}},no:{die:'ae_fall'}},
+ {l:'張開雙臂，迎接祂',c:function(s){return !s.f.cwexile&&s.wt!=='cw';},ok:{die:'ae_fall'}},
+ {l:'為逝去的族人哭泣',c:function(s){return !!s.f.cwexile||s.wt==='cw';},ok:{t:'你哭了很久。從此你的方舟世界，就是靈族剩下的全部世界。',f:'fallsurvivor',st:{wil:2}}},
+ {l:'發誓要守住剩下的族人',c:function(s){return !!s.f.cwexile||s.wt==='cw';},ok:{t:'你在穹頂下發誓，要用一輩子守護剩下的人。',f:'fallsurvivor',merit:5}}]});
+// ===== 道途階級 =====
+RK('awar',{t:function(s){return ['守護者',(s.f.asp?s.f.asp:'相位')+'戰士',(s.f.asp?s.f.asp:'相位')+'統領'];},eff:{1:{st:{ws:1}},2:{st:{ws:1,wil:1},mhp:2}},end:{2:'ae_exarch'},
+ fl:{1:['你在相位神殿裡練了好幾十年的同一套動作。每一次都比上一次更接近完美。'],2:['你守著神殿，教導一代又一代的新戰士。你已經忘了自己以前的名字。']}});
+P('awar',0,{m:6,n:3,c:CWOK,t:'你在守護者的隊伍裡打了幾場仗。相位神殿的大門為你打開，神殿的統領問你想成為哪一種戰士。',ch:[
+ ['狂嘯女妖：用速度與尖嘯殺敵','ws',5,'你戴上了女妖的面具。你第一次在戰場上尖叫時，敵人全都停下了動作。',function(s){return '你沒能通過神殿的試煉。你回到守護者的隊伍，等下一次機會。';},{},{fx:function(s){s.f.asp='女妖';}}],
+ ['黑暗收割者：遠處的死亡','int',5,'你穿上了黑暗收割者的盔甲。你學會了在敵人看見你之前，就把他們從遠處收割掉。','你沒能通過神殿的試煉。你回到守護者的隊伍。',{},{fx:function(s){s.f.asp='收割者';}}],
+ ['火龍：燒毀一切堅固之物','phy',5,'你穿上了火龍的盔甲，手上的融化槍能把坦克燒出一個洞。','你沒能通過神殿的試煉。你回到守護者的隊伍。',{},{fx:function(s){s.f.asp='火龍';}}],
+ ['蠍子：埋伏與近身','ws',5,'你學會了蠍子的戰鬥方式：安靜地等待，然後一口咬住。','你沒能通過神殿的試煉。你回到守護者的隊伍。',{},{fx:function(s){s.f.asp='蠍子';}}]],
+ dec:['繼續當守護者','你說你還沒準備好走進戰士的心。你繼續當守護者，偶爾也上戰場。']});
+P('awar',1,{m:18,n:5,t:'神殿的統領戰死了。他的盔甲還放在神殿裡，等著下一個人穿上。穿上它的人，會永遠迷失在戰士之道裡，再也離不開。',ch:[
+ ['穿上統領的盔甲','wil',7,'你穿上了那副盔甲。所有前任統領的記憶湧進了你的腦袋，你成了他們之中的一個。你再也不是原本的你，你是相位統領了。','盔甲裡的記憶太多，你撐不住，昏了過去。另一位戰士穿上了它。',{hp:-2}],
+ ['在戰場上奪回他的遺體','ws',7,'你殺穿了敵陣，把統領的遺體帶了回來。神殿認為你配得上他的盔甲。你成了相位統領。','你沒能奪回遺體。神殿的大門暫時對你關上了。',{hp:-3}]],
+ dec:['你還想回到普通的生活','你說你還想有一天離開戰士之道，去做別的事。統領的盔甲留給了別人。',{st:{wil:1}}]});
+RK('aseer',{t:['術士','先知','大先知'],eff:{1:{st:{psy:1,int:1}},2:{st:{psy:1,wil:1}}},end:{1:'ae_seer',2:'ae_crystal'},
+ fl:{1:['你花了幾十年追蹤一條命運之線，最後讓一顆小行星偏離了它的軌道。這救了一百萬個靈族。'],2:['你的皮膚開始出現水晶般的光澤。你知道那是什麼意思。']}});
+P('aseer',0,{m:8,n:4,c:CWOK,t:'方舟世界的先知議會缺了一個位置。他們要你在眾人面前，讀出一條關鍵的命運之線。',ch:[
+ ['用符文讀出未來','psy',5,'符文在你身邊飛舞，你說出了即將發生的三件事。一年之內，三件事全都發生了。你成了先知。','你讀錯了一條線。議會說你還需要時間。',{hp:-1}],
+ ['冷靜分析每一種可能','int',5,'你推演了一千種可能，挑出最好的那一條。議會很滿意，你成了先知。','你被那一千種可能淹沒了，頭痛了好幾天。',{hp:-1}]],
+ dec:['再等一百年','你說你還沒看清自己的路，怎麼看清別人的。']});
+P('aseer',1,{m:20,n:5,t:'議會的首席先知老了，他的身體慢慢變成水晶。他在完全凝固之前，指著你說了一句話。',ch:[
+ ['接下他的位置','psy',7,'你成了大先知。整個方舟世界的命運，從此壓在你一個人的肩上。','你被命運之線刺傷了眼睛，暫時看不見未來。議會另選了人。',{hp:-3}],
+ ['先證明自己','cha',7,'你在議會上說服了所有的先知，讓整個方舟世界避開了一場浩劫。你成了大先知。','有一位老先知始終反對你。他贏了。']],
+ dec:['你不想承擔那麼多','你說你不想把所有人的命運都扛在身上。首席先知笑了，說這就是你適合的原因。']});
+RK('aout',{t:['流浪者','遊俠','海盜王子'],eff:{1:{st:{ws:1,int:1}},2:{st:{cha:1},mhp:2}},end:{2:'ae_pirate'},
+ fl:{0:['你在銀河裡流浪了很多年，看過一百顆星球的日落。'],2:['你的艦隊在網道裡進進出出，人類的商船聽見你的名字就會掉頭。']}});
+P('aout',0,{m:6,n:3,c:CWOK,t:'一群遊俠發現了你。他們說，方舟世界需要有人在外面當眼睛，問你願不願意。',ch:[
+ ['加入他們','ws',5,'你學會了穿著變色斗篷在叢林裡躲好幾天，一槍就能打穿兩公里外的頭盔。你成了遊俠。','你在一次偵察中被發現了，差點死在獸人手上。遊俠們說你還需要練。',{hp:-2}],
+ ['先證明你能活下去','int',5,'你一個人在一顆死亡世界上活了十年。遊俠們找到你時，你比他們還瘦，但眼神更尖。你成了遊俠。','你差點餓死，被遊俠們撿了回去。',{hp:-2}]],
+ dec:['你還想一個人走','你說你還想一個人看看這個銀河。他們點點頭，消失在樹林裡。']});
+P('aout',1,{m:16,n:4,t:'一艘靈族海盜船的船長死了，船員們在吵要讓誰接手。有人提到了你的名字。',ch:[
+ ['用劍說服他們','ws',7,'你在決鬥中贏了三個人。剩下的人不再吵了。你成了海盜王子，擁有一艘快得驚人的船。','第三個人比你快。你帶著傷離開了那艘船。',{hp:-3}],
+ ['用承諾說服他們','cha',6,'你答應他們更多的冒險和戰利品。你成了海盜王子。','他們笑你太天真，選了別人。']],
+ dec:['繼續當遊俠','你說你更喜歡安靜的樹林，而不是吵鬧的甲板。']});
+RK('abone',{t:['骨歌者學徒','骨歌者'],eff:{1:{st:{int:1,psy:1}}},end:{1:'ae_bone'}});
+P('abone',0,{m:10,n:4,c:CWOK,t:'方舟世界的一個區段受損了，靈骨裂開了好幾公里。骨歌者們需要一個人去唱歌，讓它長回來。',ch:[
+ ['唱歌修復它','psy',5,'你唱了七天七夜，靈骨慢慢長回原樣，還多長出了一朵花的形狀。你成了正式的骨歌者。','你的歌聲走音了，靈骨長歪了。前輩們說這也算是一種風格。'],
+ ['先研究它為什麼裂開','int',5,'你發現裂痕是被獸人的炸彈弄出來的，還找到了另外三處快要裂開的地方。你成了正式的骨歌者。','你研究得太久，裂縫又變大了。']],
+ dec:['讓前輩去','你在旁邊看前輩唱，學到了很多。']});
+// ===== 少年 =====
+ev({id:'a_y_fall',r:['ayouth'],w:12,once:1,c:function(s){return !s.f.prefall;},t:'長老們講起了浩劫的故事：靈族曾經統治銀河，卻因為放縱而生出了一位會吞噬靈族靈魂的神。',ch:[
+ {l:'認真聽完',ok:{t:'你聽完後，第一次真的明白胸前那顆靈魂石的意義。',st:{wil:1}}},
+ {l:'問長老祂現在在哪裡',k:'wil',d:4,ok:{t:'長老沉默了一會兒，說：「祂一直都在。祂在等你。」你那天晚上沒有睡。',st:{wil:1}},no:{t:'那天晚上，你夢見一個好聽的聲音在叫你的名字。',corr:10}}]});
+ev({id:'a_y_dome',r:['ayouth'],w:10,once:1,c:function(s){return !s.f.prefall;},t:function(s){return '你在'+CWN(s)+'的穹頂花園裡玩，第一次感覺到腳下的無盡迴路。裡面有很多祖先的靈魂，他們在低聲說話。';},ch:[
+ {l:'試著聽懂',k:'psy',d:4,ok:{t:'你聽懂了一個詞：「小心」。',st:{psy:1}},no:{t:'你只聽見一片模糊的低語。'}},
+ {l:'跑去找朋友玩',ok:{t:'你和朋友在花園裡跑了一整天。這是你這輩子最輕鬆的幾年。',st:{cha:1}}}]});
+ev({id:'a_y_party',r:['ayouth'],w:12,rep:2,c:function(s){return !!s.f.prefall;},t:'你家裡又在辦派對了，客人們做著你看不懂、但覺得有點可怕的事。',ch:[
+ {l:'偷偷看',ok:{t:'你看了。你不太明白，但你記住了那種感覺。',corr:8}},
+ {l:'躲回房間',k:'wil',d:4,ok:{t:'你躲回房間，用枕頭摀住耳朵。',st:{wil:1}},no:{t:'笑聲穿過了枕頭。',corr:4}}]});
+// ===== 靈族的日常與戰爭 =====
+ev({id:'e_ork',r:['ELD'],era:['gc','heresy','apo','m41','m42'],w:10,rep:3,t:'一場獸人的WAAAGH!正在逼近一顆靈族的處女世界。先知說，必須在牠們的數量變得太多之前阻止牠們。',ch:[
+ {l:'在牠們的軍閥身邊設伏',k:'ws',d:6,ok:{t:'你們在軍閥經過的山谷伏擊了他。沒有軍閥的獸人很快就散了。',merit:5},no:{t:'獸人比你們想的還多。你們只能撤回網道。',hp:-3}},
+ {l:'挑動兩個軍閥互鬥',k:'int',d:6,ok:{t:'你偷了一個軍閥的旗子，丟在另一個軍閥的營地裡。牠們打了三年，處女世界保住了。',merit:6},no:{t:'獸人打了一架之後，決定一起來打你們。',hp:-2}}]});
+ev({id:'e_human',r:['ELD'],era:['gc','heresy','apo','m41','m42'],w:9,rep:3,t:'人類的軍隊在一顆靈族祖先留下的星球上建起了殖民地，挖開了一座古老的神殿。',ch:[
+ {l:'派使者警告他們',k:'cha',d:6,ok:{t:'人類的指揮官出乎意料地聽進去了，把殖民地搬到了另一邊。',merit:4},no:{t:'人類朝使者開了槍。你們只好用別的方式處理。',hp:-2,merit:1}},
+ {l:'趁夜把他們趕走',k:'ws',d:6,ok:{t:'人類在天亮前全都撤離了，他們說這顆星球上有鬼。',merit:4},no:{t:'人類的星際戰士比你們想的還難纏。你們撤退了。',hp:-4}}]});
+ev({id:'e_harle',r:['ayouth','ELD'],w:7,rep:2,c:CWOK,t:'一群穿著彩色衣服的丑角來到你的方舟世界，表演靈族浩劫的故事。演到色孽誕生的那一幕，整個劇場都安靜了。',ch:[
+ {l:'看到最後',k:'wil',d:5,ok:{t:'你看完了。丑角們離開前，其中一個在你耳邊說：「笑神還在。」',st:{wil:1}},no:{t:'你看到一半就逃出了劇場，心跳得好快。',corr:5}},
+ {l:'問他們從哪裡來',k:'cha',d:6,ok:{t:'他們說，他們來自網道裡一座沒有人能找到的圖書館。',st:{int:1}},no:{t:'他們笑了，翻了個跟斗，就不見了。'}}]});
+ev({id:'e_avatar',r:['awar','aseer'],w:8,rep:2,c:function(s){return !s.f.prefall;},t:'方舟世界即將面臨一場大戰。先知們決定喚醒沉睡在核心的凱恩化身，需要一位年輕戰士自願進入熔爐，成為「年輕的王」。',ch:[
+ {l:'自願',k:'wil',d:8,ok:{t:'你走進熔爐的那一刻，化身睜開了眼。後來你發現自己還活著，躺在熔爐外面。沒有人能解釋，大家說是凱恩放過了你。',merit:10,st:{wil:1}},no:{die:'ae_youngking'}},
+ {l:'跟在化身後面衝鋒',k:'ws',d:6,ok:{t:'化身踏過戰場，你跟在它身後殺穿了敵陣。那一天，戰士之心完全吞沒了你。',merit:6},no:{t:'你在化身身後被流彈打倒了。',hp:-3}}]});
+ev({id:'e_whisper',r:['ELD'],w:9,rep:3,t:'你最近常常夢見一場宴會，每個人都在笑，每個人都很美。有個聲音叫你的名字，你覺得很熟悉。',ch:[
+ {l:'握住靈魂石，冥想',k:'wil',d:6,ok:{t:'靈魂石的光把夢境推了回去。你醒來時渾身是汗。',corr:-10},no:{t:'你在夢裡多待了一會兒。只有一下下。',corr:15}},
+ {l:'回應那個聲音',ok:{t:'你回應了。醒來後，你覺得世界的顏色都變淡了，只有那場宴會是鮮豔的。',corr:30}}]});
+ev({id:'e_friend',r:['ELD'],w:8,rep:2,t:'你的同伴在戰鬥中倒下了。他的靈魂石在你手裡發著微弱的光。',ch:[
+ {l:'把靈魂石帶回無盡迴路',k:'phy',d:5,ok:{t:'你冒著槍林彈雨把靈魂石帶了回來。他的靈魂會在方舟世界裡永遠安息。',merit:4,st:{wil:1}},no:{t:'你帶回了靈魂石，自己也受了重傷。',hp:-3,merit:3}},
+ {l:'先替他報仇',k:'ws',d:6,ok:{t:'你殺了那個兇手，然後才把靈魂石帶回去。戰士之道的神殿看你的眼神變了。',merit:4},no:{t:'你差點也把自己的靈魂石留在那裡。',hp:-4}}]});
+ev({id:'e_webway',r:['ELD'],w:8,rep:2,t:'你奉命穿過網道去另一個方舟世界送信。網道的某些路段已經破損，有東西在牆的另一邊敲打。',ch:[
+ {l:'走已知的安全路線',k:'int',d:5,ok:{t:'你繞了很遠的路，但平安到達。',merit:2},no:{t:'安全路線也不安全了。你被困了好幾天。',hp:-2}},
+ {l:'抄捷徑',k:'psy',d:6,ok:{t:'你提早了三天到達，還發現了一條沒人知道的路。',merit:4,st:{psy:1}},no:{t:'捷徑的盡頭是一道裂縫，裡面有東西伸出手來抓你。',hp:-4,corr:10}}]});
+ev({id:'e_druk',r:['ELD'],w:6,rep:2,c:CWOK,t:'你遇見了一群黑暗靈族，他們是你的遠房親戚，也是你最不想變成的樣子。他們的首領笑著邀請你一起去突襲一顆人類的世界。',ch:[
+ {l:'拒絕並離開',k:'wil',d:5,ok:{t:'你轉身就走。他們在你背後笑了很久。',st:{wil:1}},no:{t:'你猶豫了一秒。那一秒讓你想了好幾年。',corr:10}},
+ {l:'答應一次',ok:{t:'你跟著他們去了。你看到了你這輩子都不想再看到的東西，而你的一部分很享受。',corr:25,merit:2}}]});
+ev({id:'e_nec',r:['ELD'],era:['m41','m42'],w:7,rep:2,t:'先知們很害怕：古老的敵人從墳墓裡醒過來了。太空死靈在一個靈族處女世界的地底下甦醒。',ch:[
+ {l:'在它們完全醒來前破壞墓穴',k:'int',d:7,ok:{t:'你們潛進墓穴，打斷了甦醒程序。至少這一座還要再睡一千年。',merit:6},no:{t:'甦醒的速度比你們想的還快。你們撤退時，背後的走廊亮起了綠光。',hp:-4}},
+ {l:'疏散處女世界上的族人',k:'cha',d:6,ok:{t:'你們把族人都接走了。那顆星球後來被金屬骷髏佔滿了。',merit:4},no:{t:'有些族人不願意走。',merit:1}}]});
+ev({id:'e_tau',r:['ELD'],era:['m41','m42'],w:6,rep:2,t:'一個叫鈦族的年輕種族在銀河東方擴張得很快。有先知說他們將來會成為對抗混沌的盟友，也有先知說他們是另一個人類。',ch:[
+ {l:'暗中幫助他們',k:'int',d:6,ok:{t:'你幫鈦族擋住了一場混沌的入侵，他們甚至不知道你來過。',merit:4},no:{t:'你的幫忙被誤會成攻擊。鈦族朝你開了火。',hp:-2}},
+ {l:'不干涉',ok:{t:'你選擇觀察。年輕的種族總要自己學會長大。'}}]});
+ev({id:'e_crone',r:['aout'],w:7,rep:2,c:CWOK,t:'你在一顆死亡世界上發現了一座浩劫時代的靈族遺跡，裡面也許還有失落的寶物，也許有別的東西。',ch:[
+ {l:'進去探索',k:'int',d:6,ok:{t:'你找到了一把古老的劍，它在你手中低聲哼著歌。',merit:5,st:{ws:1}},no:{t:'遺跡裡住著惡魔。你逃了出來，帶著一身傷。',hp:-4,corr:8}},
+ {l:'記下位置，回報方舟世界',ok:{t:'你把座標告訴了先知們。他們派了一支軍隊去，回來時帶著寶物和死者。',merit:3}}]});
+ev({id:'e_pirate',r:['aout'],w:8,rep:3,t:'一艘人類的商船獨自航行在虛空中，船上滿是貨物。',ch:[
+ {l:'搶它',k:'ws',d:5,ok:{t:'你們在人類還沒反應過來時就搶完了。你們連一個人都沒殺，但他們會做噩夢。',merit:4},no:{t:'商船上有一隊護航的士兵。你們撤退了。',hp:-2}},
+ {l:'假扮商人和他們交易',k:'cha',d:6,ok:{t:'你用一些不值錢的水晶換到了一整艙的好東西。',merit:3},no:{t:'人類發現你是靈族，嚇得當場開火。',hp:-2}}]});
+ev({id:'e_bone',r:['abone'],w:10,rep:3,t:'一具幽靈守衛被送進你的工坊。它的靈骨身體碎了一半，裡面住著一位陣亡戰士的靈魂。',ch:[
+ {l:'用歌聲修好它',k:'psy',d:5,ok:{t:'你唱了很久，幽靈守衛重新站了起來。它朝你點了點頭，你覺得它在說謝謝。',merit:4},no:{t:'靈骨長歪了。幽靈守衛走路有點跛，但它不在乎。',merit:1}},
+ {l:'和裡面的靈魂說話',k:'wil',d:6,ok:{t:'那個靈魂說，他很想念自己的女兒。你答應會替他去看她。',st:{wil:1,cha:1}},no:{t:'那個靈魂很憤怒，它的聲音在你腦子裡迴盪了好幾天。',hp:-1}}]});
+// 方舟世界的大事件
+ev({id:'e_cadia',y:40999,r:['ELD'],c:function(s){return s.world==='ulth';},t:'恐懼之眼爆發了。大先知艾爾德拉德看見，卡迪亞會陷落，而銀河會被撕開。烏斯維的戰士們被派去卡迪亞，和人類並肩作戰。',ch:[
+ {l:'跟著先知去卡迪亞',k:'ws',d:7,ok:{t:'你和人類一起守在卡迪亞的城牆上。卡迪亞最後還是碎了，但你們讓更多的人逃了出去。',merit:10},no:{t:'混沌的大軍太多了。你被抬回了烏斯維。',hp:-5,merit:4}},
+ {l:'留下來守住方舟世界',k:'wil',d:6,ok:{t:'你守在烏斯維的邊緣，擋住了好幾波從眼裡湧出來的惡魔。',merit:6},no:{t:'一隻大惡魔衝破了外牆。你差點沒能擋住它。',hp:-4}}]});
+ev({id:'e_biel',y:40999,r:['ELD'],c:function(s){return s.world==='biel';},t:'在色孽惡魔的瘋狂進攻中，比爾-漢的核心被撕成了碎片。一顆冒著水晶光芒的方舟世界，在你眼前碎裂了。',ch:[
+ {l:'搶救無盡迴路的靈魂石',k:'phy',d:7,ok:{t:'你抱著一大袋祖先的靈魂石逃上了最後一艘船。比爾-漢碎了，但他們的靈魂還在。',merit:10},no:{t:'碎片在你身邊炸開，你被炸飛了出去。',hp:-6}},
+ {l:'殺進惡魔群裡',k:'ws',d:8,ok:{t:'你殺了上百隻色孽的惡魔，直到再也找不到下一隻。比爾-漢碎了，但你沒有。',merit:10},no:{t:'惡魔們圍住了你，牠們的爪子很溫柔，牠們的笑聲很甜。',hp:-5,corr:15}}]});
+ev({id:'e_ynnead',y:41001,r:['ayouth','ELD','dkab','dwych','dhaem','dyouth'],t:'一位叫伊芙蕾的靈族女子在科摩拉的競技場上死去，又活了過來。她說，死亡之神伊尼德正在甦醒，等祂完全醒來，就能殺死色孽。她開始召集所有靈族加入她的「伊尼德教團」。',ch:[
+ {l:'加入伊尼德教團',ok:{t:'你加入了伊尼德教團。你的靈魂石不再發冷了。也許，靈族還有希望。',f:'ynnari',corr:-30,merit:4}},
+ {l:'保持懷疑',k:'int',d:6,ok:{t:'你決定先觀望。後來你聽說，她真的在比爾-漢的廢墟上喚醒了一部分的伊尼德。',st:{int:1}},no:{t:'你不相信她，但那個晚上你夢見了一位安靜的神。',st:{wil:1}}}]});
+// 結局
+(function(){var E={
+ ae_stone:{n:'靈魂歸於無盡迴路',r:2,t:'你在戰場上倒下了。你的同伴把你的靈魂石帶回了方舟世界，放進無盡迴路裡。你的靈魂在那裡和祖先們一起低語，守護著還活著的族人。'},
+ ae_lost:{n:'流浪者的歸宿',r:2,t:'你死在一顆遙遠的星球上，靈魂石沒有被找回來。沒有人知道你的靈魂最後去了哪裡。也許它被色孽吃掉了，也許它找到了別的路。'},
+ ae_old:{n:'在方舟世界上老去',r:3,t:'你活了將近一千年，走過了好幾條道途。最後你在穹頂花園裡安靜地睡去，你的靈魂石被放進了無盡迴路。後來的孩子們偶爾會聽見你的聲音。'},
+ ae_oldemp:{n:'浩劫之前',r:3,t:'你在靈族帝國最輝煌、也最墮落的年代度過了一生。你在浩劫降臨之前就死了，沒有看見後來發生的事。你也許是那個時代最幸運的人。'},
+ ae_fall:{n:'被色孽吞噬',r:3,a:1,t:'浩劫降臨的那一刻，你的靈魂被一隻看不見的手從身體裡扯了出來。那位剛誕生的神吃掉了你，連同億萬個和你一樣的靈族。'},
+ ae_slaanesh:{n:'靈魂石碎裂',r:2,a:1,t:'你的靈魂石碎了。那個甜美的聲音終於找到了你，把你的靈魂慢慢地、溫柔地吃了下去。你最後聽到的，是一場永遠不會結束的宴會的笑聲。'},
+ ae_youngking:{n:'年輕的王',r:3,h:1,t:'你走進了熔爐，成為喚醒凱恩化身的祭品。化身踏著你的犧牲走上戰場，那一戰方舟世界贏了。你的名字被刻在化身王座的底座上。'},
+ ae_exarch:{n:'迷失在戰士之道',r:3,h:1,t:'你成了相位統領，再也離不開戰士之道。你的靈魂和盔甲裡所有前任統領的靈魂融在一起。你戰死之後，靈魂也回到了那副盔甲裡，等待下一個穿上它的人。'},
+ ae_seer:{n:'先知',r:3,t:'你當了好幾百年的先知，替方舟世界避開了無數場災難。你最後一次讀命運之線時，看見了自己的結局，然後平靜地接受了它。'},
+ ae_crystal:{n:'化為水晶',r:4,h:1,t:'你的身體慢慢變成了水晶，最後成了先知穹頂裡的一座雕像。你的意識還在，安靜地看著命運之線流過，和你之前的大先知們一起守望著方舟世界。'},
+ ae_pirate:{n:'海盜王子',r:3,t:'你的船是銀河裡最快的之一，人類的帝國懸賞了你的頭好幾百年。你最後死在一場追逐戰裡，船員們把你的靈魂石送回了你出生的方舟世界。他們說，那是你唯一一次回家。'},
+ ae_bone:{n:'骨歌者',r:3,t:'你唱了一輩子的歌，讓方舟世界的靈骨一層一層長出來。你死後，你修補過的牆壁還在發著微光，像在哼著你的歌。'}
+};for(var k in E)G.ENDS[k]=E[k];})();
+G.FILL.aold=['又一場派對結束了，下一場已經開始。','你換了好幾個情人，好幾種藝術，好幾種感覺。都不夠。'];
+G.FILL.awar=['你在神殿裡練習了好幾十年。','你守著方舟世界的邊境，看著星星慢慢移動。'];
+G.FILL.aseer=['你花了好幾年追蹤一條細細的命運之線。','你在符文之間冥想，偶爾看見一些不想看見的事。'];
+G.FILL.aout=['你在一顆又一顆星球上流浪，看過很多日落。','你在一艘人類的船上當了幾年傭兵，他們一直沒發現你是靈族。'];
+G.FILL.abone=['你唱了好幾十年的歌，讓一條走廊慢慢長出來。'];
+G.FILL.ayouth=['你在方舟世界上慢慢長大，學會了很多東西，也學會了克制。','又過了幾年。在靈族的眼裡，你還只是個孩子。'];
+
+(function(){var b=G.rkOld;G.rkOld=function(s){if(s.race==='eld'&&PFL(s))return 'ae_oldemp';return b(s);};})();
+
+;
+// ===== 黑暗靈族：科摩拉 =====
+// 靈魂乾渴：每過一段時間就會增加
+['dkab','dwych','dhaem','dyouth'].forEach(function(r){var R=G.ROLES[r],f=R.dtf;R.dtf=function(s){var d=f(s);if(s.race==='druk'&&s.year>29720){var k=r==='dhaem'?0.2:r==='dyouth'?0.3:0.5;s.corr=clamp(s.corr+Math.min(12,Math.round(d*k*s.m.corr)),0,100);}return d;};});
+function DK(s){return s.f.kabal||'你的卡巴爾';}
+ev({id:'d_path',r:['dyouth'],pri:7,once:1,c:function(s){return s.age>=15;},t:'你在科摩拉活到了成年，這本身就是一種成就。現在你得決定，要把自己的命交給誰。',ch:[
+ {l:'加入一個卡巴爾',ok:function(s){var k=pick(s,['黑心卡巴爾','毒舌卡巴爾','最後之刃卡巴爾','破碎之星卡巴爾','碎骨卡巴爾']);return {t:'你向'+k+'的執政官宣誓效忠。你拿到了一把碎片步槍和一套盔甲，還有一長串會想殺你的同僚。',role:'dkab',fx:function(s){s.f.kabal=k;}};}},
+ {l:'走進巫靈的競技場',k:'ws',d:5,ok:{t:'你在競技場上活過了第一場表演，觀眾為你瘋狂。從今天起，你是巫靈。',role:'dwych',st:{ws:1}},no:{t:'你在第一場表演就受了重傷，被拖下了場。一個卡巴爾的招募官在出口等你。',role:'dkab',hp:-2}},
+ {l:'拜入血肉工匠門下',k:'int',d:6,ok:{t:'血肉工匠收你當學徒。他說，要先學會怎麼讓人痛，再學怎麼讓人活。',role:'dhaem',st:{int:1}},no:{t:'血肉工匠看不上你，差點拿你當材料。你逃了出去，加入了一個卡巴爾。',role:'dkab',hp:-1}}]});
+ev({id:'d_y1',r:['dyouth'],w:12,once:1,t:'在科摩拉，孩子們很早就學會一件事：誰都不能信。今天，你最好的朋友在你的水裡下了毒。',ch:[
+ {l:'早就料到了',k:'int',d:4,ok:{t:'你早就把杯子換了。你的朋友喝了自己下的毒。你學到了重要的一課。',st:{int:1}},no:{t:'你喝了一口才發現。你在床上躺了半個月。',hp:-2}},
+ {l:'反過來陷害他',k:'cha',d:4,ok:{t:'你讓大家相信是他想毒死老師。他被拖走了，你再也沒見過他。',st:{cha:1},corr:-10},no:{t:'沒有人相信你。你和他從此變成死敵。',susp:15}}]});
+ev({id:'d_y2',r:['dyouth'],w:10,once:1,t:'你第一次跟著大人去下層城區「打獵」。你的手在發抖，但不是因為害怕。',ch:[
+ {l:'親手抓一個奴隸',k:'ws',d:4,ok:{t:'你抓到了一個逃跑的奴隸。他的恐懼讓你覺得渾身溫暖。',corr:-20,merit:2},no:{t:'奴隸反咬了你一口。大人們笑了你一整晚。',hp:-1}},
+ {l:'在旁邊看',ok:{t:'你看完了全程。那天晚上你睡得特別好。',corr:-10}}]});
+// 階級
+RK('dkab',{t:['卡巴爾戰士','賽巴瑞特','龍騎','執政官'],eff:{1:{st:{ws:1}},2:{st:{cha:1},mhp:2},3:{st:{cha:1,int:1}}},end:{3:'dk_archon'},
+ fl:{2:['你的龍騎之位穩如泰山，至少在這個月是這樣。'],3:['你坐在尖塔頂端的王座上，看著底下的城市。每一扇窗戶後面都有一個想取代你的人。']}});
+P('dkab',0,{m:6,n:3,t:function(s){return DK(s)+'的一位賽巴瑞特在突襲中死了。他的位置空了下來，你和另外兩個戰士都想要。';},ch:[
+ ['在下次突襲裡搶功勞','ws',5,'你抓回來的奴隸最多。執政官點了點頭，你成了賽巴瑞特。','你在突襲中被人類的軍官打傷了，功勞被別人搶走了。',{hp:-2}],
+ ['讓另外兩個人「出點意外」','int',5,'一個人在下層城區失蹤了，另一個人喝了不該喝的東西。你成了賽巴瑞特。','你的陰謀被發現了。你只好假裝這是個玩笑，大家也假裝相信了。',{susp:15}]],
+ dec:['先觀望','你決定再等等。在科摩拉，太早出頭的人通常死得最快。']});
+P('dkab',1,{m:12,n:4,t:'執政官要派一支突襲隊伍去現實宇宙，需要一位龍騎來帶隊。這是一個機會，也可能是一個陷阱。',ch:[
+ ['接下任務','ws',6,'你帶回了一整船的奴隸和戰利品，執政官很滿意。你成了龍騎，有了自己的戰船和部下。','突襲中途有人在背後捅了你一刀。你活著回來了，但任務失敗了。',{hp:-3}],
+ ['先查出是誰設的陷阱','int',6,'你發現另一位龍騎打算在半路埋伏你。你先埋伏了他，接手了他的位置。','你查得太久，任務被交給了別人。']],
+ dec:['推掉任務','你說最近身體不舒服。執政官看了你一眼，你覺得脖子有點涼。',{susp:5}]});
+P('dkab',2,{m:20,n:5,t:'執政官越來越老，越來越多疑。整個卡巴爾都在等，看誰會先動手。',ch:[
+ ['在宴會上動手','ws',7,'你在宴會上親手割斷了執政官的喉嚨。所有人都舉起酒杯向你致敬。你成了執政官。','執政官早就在等這一刻了。你逃出宴會廳時，身上插著三把刀。',{hp:-4,susp:20}],
+ ['花幾十年慢慢收買他的部下','cha',7,'等你準備好時，執政官身邊已經全是你的人。你甚至沒有親自動手。你成了執政官。','有個部下把你的計畫賣給了執政官。你失去了一半的手下。',{susp:20}]],
+ dec:['再等等','你決定再忍一忍。科摩拉的貴族活得很久，你有的是時間。']});
+RK('dwych',{t:['巫靈','女首領','魅魔'],eff:{1:{st:{ws:1}},2:{st:{ws:1,cha:1},mhp:2}},end:{2:'dk_succubus'},
+ fl:{1:['你每晚都在競技場上表演，觀眾的尖叫聲越來越大。'],2:['整個科摩拉都知道你的名字。執政官們想收買你，你只是笑。']}});
+P('dwych',0,{m:7,n:3,t:'競技場要舉辦一場盛大的表演，勝出的巫靈可以成為女首領，帶領自己的隊伍。',ch:[
+ ['在場上表演一場完美的殺戮','ws',6,'你的表演讓整個競技場陷入瘋狂。你成了女首領。','你的對手比你更快。你帶著傷下了場。',{hp:-3}],
+ ['先讓對手的武器出點問題','int',5,'對手的刀在第一回合就斷了。觀眾說這是你的表演裡最精彩的一招。你成了女首領。','你被發現了。在競技場上作弊不是問題，被發現才是。',{susp:15}]],
+ dec:['再練練','你繼續在小場地表演，磨練你的技巧。']});
+P('dwych',1,{m:16,n:5,t:'你的教團的魅魔老了，動作變慢了。這在競技場上就是死刑。',ch:[
+ ['在競技場上挑戰她','ws',8,'你們打了整整一個晚上。最後你站著，她倒下了。觀眾的尖叫聲傳遍了整座城市。你成了魅魔。','她其實一點都不慢。你保住了命，但下場時沒人看你。',{hp:-5}],
+ ['等她在突襲裡出事','int',7,'她在一次突襲中沒回來。你很「遺憾」地接下了她的位置。','她回來了，而且知道是你做的手腳。',{hp:-2,susp:20}]],
+ dec:['你不想要那個位置','你說你只想在競技場上跳舞。這是真話，雖然在科摩拉沒人相信。']});
+RK('dhaem',{t:['血肉學徒','血肉雕塑師','古老者'],eff:{1:{st:{int:1}},2:{st:{int:1},mhp:3}},end:{2:'dk_ancient'},
+ fl:{1:['你在地下的工坊裡雕塑了好幾十年，用的材料是活人。'],2:['你已經活了很久很久，身體裡沒有一個器官是原裝的。你偶爾會忘記自己原本長什麼樣子。']}});
+P('dhaem',0,{m:8,n:4,t:'你的老師給你出了一道題：讓一個奴隸活著，同時讓他痛上一百年。',ch:[
+ ['完成這件「作品」','int',5,'一百年後，那個奴隸還活著，還在尖叫。你的老師說你可以獨立了。你成了血肉雕塑師。','奴隸只撐了五十年就死了。你的老師搖搖頭。'],
+ ['把作品做成一件藝術品','cha',5,'你把他雕成了一件會唱歌的雕像。執政官們都想買。你成了血肉雕塑師。','作品太醜，連你自己都看不下去。']],
+ dec:['繼續當學徒','你說你還有很多要學。這是真的。']});
+P('dhaem',1,{m:20,n:6,t:'血肉工匠的議會缺了一位古老者。要坐上那個位置，你得證明你掌握了真正的不朽。',ch:[
+ ['把自己改造成新的樣子','int',7,'你把自己拆開，再用更好的材料拼回去。你醒來時，議會的古老者們都在你床邊鼓掌。','你在手術台上死了一次。學徒們花了好幾年才把你救回來。',{hp:-4}],
+ ['讓一位執政官死而復生','psy',7,'你讓一位被刺殺的執政官復活了。他欠你一個人情，議會也記住了你。你成了古老者。','執政官活過來了，但不太像原來的他。他很生氣。',{susp:20}]],
+ dec:['不急，你有的是時間','你繼續在你的工坊裡工作。血肉工匠不會老，他們只會慢慢變得更奇怪。']});
+// ===== 日常 =====
+ev({id:'d_raid',r:['DRUK'],w:14,rep:4,t:function(s){return '一支突襲隊伍準備穿過網道，去現實宇宙裡的'+pick(s,['一顆人類的農業世界','一個人類的礦業殖民地','一艘人類的運兵艦','一個鈦族的邊境世界','一群獸人的營地'])+'抓奴隸。';},ch:[
+ {l:'衝在最前面',k:'ws',d:5,ok:{t:'你們在天亮前就回來了，船艙裡擠滿了奴隸。他們的恐懼讓你重新活了過來。',corr:-50,merit:4},no:{t:'目標的防衛比情報說的還強。你們只抓到了一半的人。',corr:-20,hp:-3}},
+ {l:'專挑最怕的獵物',k:'int',d:5,ok:{t:'你挑了一群孩子和老人。他們的恐懼特別濃，你喝得心滿意足。',corr:-60,merit:2},no:{t:'你挑的人膽子很大，一點都不怕你。這讓你很不開心。',corr:-10}}]});
+ev({id:'d_plot',r:['DRUK'],w:10,rep:3,t:'你得到了一個消息：有人在策劃刺殺一位權貴。你可以告發，可以加入，也可以兩邊下注。',ch:[
+ {l:'告發他們',k:'cha',d:5,ok:{t:'權貴很感謝你，給了你一份豐厚的回報。那些密謀的人消失了。',merit:4,susp:-10},no:{t:'權貴懷疑你也有份。',susp:15}},
+ {l:'加入他們',k:'int',d:6,ok:{t:'刺殺成功了。新的權貴記得你的功勞。',merit:5,susp:10},no:{t:'刺殺失敗了。你得在被查到之前把痕跡清乾淨。',susp:25}},
+ {l:'兩邊下注',k:'int',d:7,ok:{t:'不管誰贏，你都是贏家。這就是科摩拉的生存之道。',merit:6},no:{t:'兩邊都發現你在下注。現在兩邊都想殺你。',susp:30}}]});
+ev({id:'d_vect',r:['dkab','dwych','dhaem'],w:6,once:1,c:function(s){return s.year>29800;},t:'至高統治者維克特，科摩拉真正的主人，召見了你。沒有人知道他召見你是為了獎賞你，還是為了殺你。',ch:[
+ {l:'坦白說出你的野心',k:'cha',d:7,ok:{t:'維克特笑了。他說他喜歡有野心的人，因為他們很好用。你離開時，帶著一份新的任務和一身冷汗。',merit:6},no:{t:'維克特一直微笑著聽你說完，然後讓你回去。三天後，你的半個卡巴爾消失了。',merit:-3,susp:20}},
+ {l:'表現出完全的忠誠',k:'wil',d:7,ok:{t:'維克特點點頭，讓你離開。你不知道自己有沒有通過，但你還活著。',st:{wil:1}},no:{t:'維克特說他不喜歡忠誠的人，因為忠誠的人說謊。',susp:15}}]});
+ev({id:'d_arena',r:['dwych'],w:12,rep:4,t:function(s){return '今晚的競技場上，你的對手是'+pick(s,['一頭從網道深處抓來的巨獸','三個獸人小子','一位人類的星際戰士俘虜','另一個教團最強的巫靈','一群會飛的剃刀翼'])+'。';},ch:[
+ {l:'表演一場慢慢的殺戮',k:'ws',d:6,ok:{t:'你讓觀眾等了很久才給出最後一擊。整個競技場都在尖叫你的名字。',merit:4,corr:-40},no:function(s){return rnd(s)<0.15?{die:'dk_arena'}:{t:'對手比你想的還難纏。你贏了，但流了很多血。',hp:-4,corr:-15};}},
+ {l:'速戰速決',k:'phy',d:5,ok:{t:'一刀就結束了。觀眾有點失望，但你很滿意。',merit:2,corr:-20},no:{t:'你出手太急，被對手反咬一口。',hp:-3}}]});
+ev({id:'d_flesh',r:['dhaem'],w:12,rep:4,t:function(s){return '一位'+pick(s,['執政官','魅魔','龍騎'])+'來到你的工坊，想要一副'+pick(s,['更美的臉','更強壯的身體','能看見背後的眼睛','永遠不會老的皮膚'])+'。';},ch:[
+ {l:'用你最好的手藝',k:'int',d:6,ok:{t:'客人照了鏡子，滿意地笑了。他付給你的報酬，是一整船的「材料」。',merit:5,corr:-30},no:{t:'手術出了點差錯。客人活了下來，但很不滿意。',susp:15}},
+ {l:'偷偷動點手腳',k:'int',d:7,ok:{t:'你在他身體裡留了一個小小的開關。從今以後，他的命在你手上。',merit:6,susp:5},no:{t:'他發現了。你的工坊被燒了一半。',hp:-4,susp:20}}]});
+ev({id:'d_beast',r:['dkab','dwych'],w:6,rep:2,t:'一位馴獸師在市場上賣一頭從某個死亡世界抓來的怪物。牠的眼睛一直盯著你。',ch:[
+ {l:'買下牠',k:'cha',d:6,ok:{t:'怪物成了你的寵物。牠很聽話，除了偶爾會吃掉一個奴隸。',merit:3,st:{phy:1}},no:{t:'怪物咬斷了籠子，然後咬了你。',hp:-3}},
+ {l:'放牠在敵人的寢室裡',k:'int',d:6,ok:{t:'第二天早上，你的政敵少了一個。',merit:4},no:{t:'怪物找錯了房間，吃掉了你的管家。'}}]});
+ev({id:'d_eld',r:['DRUK'],era:['gc','heresy','apo','m41','m42'],w:6,rep:2,c:function(s){return s.year>29720;},t:'你在一場突襲中遇到了方舟世界的靈族。他們看你的眼神，像在看一個走錯路的親戚。',ch:[
+ {l:'嘲笑他們',k:'cha',d:5,ok:{t:'你說他們只是比你膽小，不是比你乾淨。他們沒有回話。',merit:2},no:{t:'他們的先知看穿了你的心。你覺得很不舒服。',corr:10}},
+ {l:'和他們打一場',k:'ws',d:6,ok:{t:'你殺了幾個守護者，帶走了他們的靈魂石當紀念品。',merit:4,corr:-20},no:{t:'他們的戰士比你想的還強。你逃回了網道。',hp:-3}}]});
+ev({id:'d_tau',r:['DRUK'],era:['m41','m42'],w:6,rep:2,t:'鈦帝國的邊境世界防衛很鬆散，那裡的人相信「更大的善」，很少有人想到會有人從網道裡冒出來。',ch:[
+ {l:'突襲一座鈦族城市',k:'ws',d:6,ok:{t:'鈦族的士兵訓練得很好，但他們從沒見過這麼快的敵人。你帶回了一船「藍皮」的奴隸。',merit:5,corr:-40},no:{t:'他們的戰鬥服反應很快。你損失了半支隊伍。',hp:-4,corr:-10}},
+ {l:'偽裝成商人接近',k:'cha',d:6,ok:{t:'鈦族的水族使者熱情地接待了你。那天晚上，整個使節團都消失了。',merit:4,corr:-30},no:{t:'他們的無人機看穿了你的偽裝。',hp:-2}}]});
+ev({id:'d_dysj',y:40999,r:['dyouth','DRUK'],t:'大裂隙撕開的那一刻，科摩拉的天空也裂開了。惡魔從裂縫裡湧進城市，整座城市陷入了前所未有的混亂。',ch:[
+ {l:'殺回你的地盤',k:'ws',d:7,ok:{t:'你在惡魔群裡殺出了一條路，守住了自己的地盤。很多政敵沒你這麼幸運。',merit:8},no:{t:'你的宅邸被惡魔佔領了，你在下層城區躲了好幾個月。',hp:-5,corr:20}},
+ {l:'趁亂幹掉政敵',k:'int',d:7,ok:{t:'在混亂中死掉的人很多。有幾個是你親手送走的。',merit:8,susp:-20},no:{t:'你的政敵也是這麼想的。',hp:-4}}]});
+ev({id:'d_crucible',y:41000,r:['dyouth','DRUK'],t:'在競技場上，一位名叫伊芙蕾的魅魔死了，又在眾目睽睽之下站了起來。她身上有一股讓所有黑暗靈族都覺得陌生的平靜。',ch:[
+ {l:'跟著她離開科摩拉',ok:{t:'你跟著她走了。也許有一天，你不需要靠別人的痛苦活下去。',f:'ynnari',corr:-40,merit:4}},
+ {l:'留在科摩拉',ok:{t:'你看著她離開，覺得那只是另一場表演。'}}]});
+ev({id:'x_corr_druk2',r:['dyouth','DRUK'],pri:6,once:1,c:function(s){return s.corr>=100&&(s.seen.x_corr_druk||0)>=3;},t:'你的乾渴已經壓不下去了。你的皮膚像紙，你的眼睛像玻璃。',ch:[
+ {l:'孤注一擲，去突襲',k:'ws',d:8,ok:{t:'你一個人衝進一座人類的城市，殺到天亮。你活了過來，但你知道下一次會更難。',corr:-70,merit:3},no:{die:'dk_drained'}}]});
+(function(){var E={
+ dk_dead:{n:'科摩拉的一條命',r:1,t:'你死在科摩拉的一條暗巷裡。在這座城市，一條命不值什麼。第二天，你的位置就有人坐了。'},
+ dk_arena:{n:'死在競技場上',r:2,t:'你死在競技場的沙地上，觀眾為你的最後一刻瘋狂尖叫。對巫靈來說，這已經是最好的結局。'},
+ dk_drained:{n:'靈魂被吸乾',r:2,a:1,t:'你的靈魂終於被吸乾了。你的身體還站著，但裡面已經什麼都沒有了。在網道的另一頭，那位神舔了舔嘴唇。'},
+ dk_plot:{n:'死於陰謀',r:2,t:'你死在政敵的刀下。他們把你的頭掛在尖塔上，說這是給其他人的警告。在科摩拉，這種警告每天都有。'},
+ dk_archon:{n:'執政官',r:4,h:1,t:'你統治你的卡巴爾好幾百年，無數個奴隸的恐懼讓你保持年輕。最後你死在一場精心策劃的刺殺裡。刺殺你的人，是你一手栽培的龍騎。你死前笑了，因為你教得很好。'},
+ dk_succubus:{n:'魅魔',r:4,h:1,t:'你是科摩拉最有名的魅魔，你的表演讓整座城市為之瘋狂。你最後死在競技場上，對手是你親自挑選的。觀眾說，那是他們看過最美的一場死亡。'},
+ dk_ancient:{n:'古老者',r:4,h:1,t:'你活得太久，久到記不清自己原本是誰。你的身體被改造了無數次，最後變成一件連你自己都看不懂的藝術品。據說你還活著，在科摩拉最深的地下室裡，繼續你的作品。'},
+ dk_haem_old:{n:'血肉工匠的漫長生命',r:3,t:'血肉工匠不會老，但你終於厭倦了。你把自己的身體拆開，變成你最後一件作品。學徒們說，那件作品現在還會偶爾說話。'}
+};for(var k in E)G.ENDS[k]=E[k];})();
+G.FILL.dkab=['你參加了好幾次突襲，也躲過了好幾次刺殺。','你在卡巴爾裡往上爬了一點，又被踩下來一點。'];
+G.FILL.dwych=['你在競技場上表演了好幾年，身上多了很多疤，臉上一道都沒有。'];
+G.FILL.dhaem=['你在工坊裡完成了好幾件「作品」，每件都在尖叫。'];
+G.FILL.dyouth=['你在科摩拉活過了又一年。這座城市裡，活著就是勝利。'];
+
+;
+G.RKS.m=0.3;
+;
+// ===== 鈦帝國：更大的善 =====
+function TCN(s){return s.f.cfire?'火族':s.f.cearth?'土族':s.f.cair?'氣族':s.f.cwater?'水族':'以太族';}
+function TPRE(s){return s.f.cfire?'夏斯':s.f.cearth?'菲歐':s.f.cair?'科爾':s.f.cwater?'波爾':'奧恩';}
+function TSEPT(s){return s.chap||'鈦';}
+ev({id:'t_y1',r:['tyouth'],w:12,once:1,t:'你在學院裡上第一堂「更大的善」。老師說：每一個人都要做好自己的那一份，大家一起好，才是真的好。',ch:[
+ {l:'認真抄筆記',ok:{t:'你把整段話背了下來。那天晚上，你覺得自己是宇宙裡一個很小但很重要的齒輪。',st:{wil:1}}},
+ {l:'舉手問：「那個人不想做呢？」',k:'cha',d:4,ok:{t:'老師笑著說，這是個好問題，等你長大就會懂。旁邊的同學看你的眼神有點奇怪。',st:{int:1}},no:{t:'老師沒有笑。他在你的名字旁邊做了一個小記號。',susp:15}}]});
+ev({id:'t_y2',r:['tyouth'],w:10,once:1,t:function(s){return '你開始接受'+TCN(s)+'的訓練。'+(s.f.cfire?'教官教你兩種戰爭哲學：「考雍」是耐心的獵人，「蒙卡」是致命的一擊。':s.f.cearth?'你第一次走進工廠，看見一台完工的戰鬥服。':s.f.cair?'你第一次在零重力的艙室裡飛起來，你不想下來了。':s.f.cwater?'你學了七種外星語言，其中一種要用到三個你沒有的器官。':'其他族群的大人看見你，都會停下來向你行禮。');},ch:[
+ {l:'全力以赴',k:'wil',d:4,ok:{t:'你是同期裡最好的學員之一。',merit:2,st:{ws:1}},no:{t:'你很努力，但還是排在中間。教官說，中間也很好。',st:{wil:1}}},
+ {l:'找到自己的方法',k:'int',d:4,ok:{t:'你想出了一個教官沒教過的方法。教官把它寫進了教材。',st:{int:1}},no:{t:'你的方法失敗了。你學到了為什麼有些東西要照規矩做。'}}]});
+ev({id:'t_caste',r:['tyouth'],pri:7,once:1,c:function(s){return s.age>=12;},t:function(s){return '學院的訓練結束了。你成了'+TCN(s)+'的正式成員，拿到了你的第一個頭銜：'+TPRE(s)+'拉。';},ch:[
+ {l:'為了更大的善',ok:function(s){return {t:'你在儀式上發誓，把一生奉獻給帝國。',role:s.f.cfire?'tfire':s.f.cearth?'tearth':s.f.cair?'tair':s.f.cwater?'twater':'tether'};}}]});
+// ===== 階級 =====
+function tLad(r,pre,names){RK(r,{t:names.map(function(n){return pre+n;}),eff:{1:{st:{wil:1}},2:{mhp:1,st:{int:1}},3:{st:{cha:1}},4:{st:{wil:1,cha:1}}},end:{3:r==='tfire'?'tau_el':null,4:{tfire:'tau_o',tearth:'tau_fio',tair:'tau_kor',twater:'tau_por',tether:'tau_aun'}[r]}});}
+tLad('tfire','夏斯',['拉','維','弗雷','艾爾','歐']);tLad('tearth','菲歐',['拉','維','弗雷','艾爾','歐']);tLad('tair','科爾',['拉','維','弗雷','艾爾','歐']);tLad('twater','波爾',['拉','維','弗雷','艾爾','歐']);tLad('tether','奧恩',['拉','維','弗雷','艾爾','歐']);
+P('tfire',0,{m:5,n:2,t:'你的小隊要在一場戰役中通過「火之試煉」：只有在戰場上證明自己的勇氣，才能從夏斯拉晉升為夏斯維。',ch:[
+ ['守住陣地，直到最後','wil',4,'你守住了陣地，即使身邊的同袍一個個倒下。你通過了火之試煉，成了夏斯維。','你在第二天就被迫撤退了。試煉的機會還會有。',{hp:-2}],
+ ['精準地射倒敵方軍官','ws',4,'你一槍打倒了敵人的指揮官，整條戰線跟著崩潰。你通過了火之試煉，成了夏斯維。','你瞄得太久，錯過了機會。',{hp:-1}]],
+ dec:['讓更有經驗的同袍去','你說你還需要更多訓練。教官點頭，這是火族的美德。']});
+P('tfire',1,{m:9,n:3,t:'你的指揮官要挑一位戰士穿上危機戰鬥服，那是火族最具代表性的武器。',ch:[
+ ['在模擬戰中拿第一','ws',5,'你在模擬戰中以一敵五。你穿上了危機戰鬥服，成了夏斯弗雷。','你在模擬戰裡被打成了第三名。'],
+ ['在真正的戰場上表現','phy',6,'你在一場戰役中帶著小隊突破了敵陣。指揮官當場把戰鬥服分配給你。你成了夏斯弗雷。','你受了傷，戰鬥服給了別人。',{hp:-3}]],
+ dec:['你喜歡和小隊一起作戰','你說你寧可和同袍們一起扛脈衝步槍。']});
+P('tfire',2,{m:14,n:4,t:'戰區需要一位新的指揮官。以太族會親自評估候選人。',ch:[
+ ['展示你對「考雍」的理解','int',6,'你在沙盤上設計了一個長達三個月的陷阱，以太族看了很滿意。你成了夏斯艾爾，指揮一整支狩獵小隊。','以太族說你的陷阱太慢，戰爭不會等你。'],
+ ['展示你對「蒙卡」的理解','ws',6,'你用一次閃電般的突擊結束了一場戰役。以太族看了很滿意。你成了夏斯艾爾。','你的突擊太冒險，損失了太多人。以太族讓你再想想。',{hp:-2}]],
+ dec:['你還想留在前線','你說指揮官看不到同袍的臉。以太族尊重你的選擇。']});
+P('tfire',3,{m:22,n:5,t:'一整個殖民地的防衛需要一位最高指揮官：夏斯歐。整個火族的目光都在你身上。',ch:[
+ ['用一場漂亮的勝仗證明自己','int',7,'你帶領十幾支狩獵小隊打贏了一場被認為不可能贏的仗。以太族議會任命你為夏斯歐。','戰役打成了僵局。另一位指揮官得到了任命。'],
+ ['讓以太族看見你的忠誠','wil',7,'你在以太族面前發誓，永遠不會像那個叛徒遠視一樣離開。你成了夏斯歐。','以太族說，他們看到的是野心，不是忠誠。',{susp:10}]],
+ dec:['繼續當你的夏斯艾爾','你說你在戰場上比在議會裡更有用。']});
+function tStd(r,a,b,c,d){
+ P(r,0,{m:5,n:2,t:a[0],ch:[[a[1],a[2],4,a[3],a[4]],[a[5],a[6],4,a[7],a[8]]],dec:[a[9],a[10]]});
+ P(r,1,{m:9,n:3,t:b[0],ch:[[b[1],b[2],5,b[3],b[4]],[b[5],b[6],5,b[7],b[8]]],dec:[b[9],b[10]]});
+ P(r,2,{m:14,n:4,t:c[0],ch:[[c[1],c[2],6,c[3],c[4]],[c[5],c[6],6,c[7],c[8]]],dec:[c[9],c[10]]});
+ P(r,3,{m:22,n:5,t:d[0],ch:[[d[1],d[2],7,d[3],d[4]],[d[5],d[6],7,d[7],d[8]]],dec:[d[9],d[10]]});
+}
+tStd('tearth',
+ ['工廠的生產線出了問題，前線在等一批新的脈衝步槍。','重新設計生產流程','int','你讓生產速度快了三成。你成了菲歐維。','你的設計讓生產線停了兩天。','帶著工人一起加班','wil','你們連續工作了七天，準時交貨。你成了菲歐維。','你累倒了，交貨晚了一天。','照規矩慢慢來','你說趕工會出錯。後來別人趕出來的那批步槍，真的有一半壞了。'],
+ ['土族的大匠在找人改良「鍛鍛造者」戰鬥服的護盾產生器。','提出一個全新的設計','int','新護盾讓戰鬥服在戰場上多撐了一倍的時間。你成了菲歐弗雷。','新設計在測試時起火了。','親自到前線收集數據','phy','你在前線待了三個月，帶回了別人拿不到的資料。你成了菲歐弗雷。','前線太危險了，你受了傷被送回來。','把機會讓給同事','你推薦了你的同事。她後來設計出了很棒的東西，也在功勞簿上寫了你的名字。'],
+ ['一整個新殖民地需要一位總工程師，從零開始蓋出一座城市。','設計一座完美的城市','int','你設計的城市整齊、明亮，每一棟建築都在它該在的地方。你成了菲歐艾爾。','城市蓋到一半，發現地基下面有個地下水脈。','說服各族群一起配合','cha','火族、氣族和水族都按照你的時程表配合施工。你成了菲歐艾爾。','各族群的時程表打架了，工期延誤了一年。','留在研究所','你說你更喜歡在研究所裡設計東西。'],
+ ['土族的大議會要選出新的首席：菲歐歐。候選人得展示一項能改變整個帝國的發明。','展示一種新的武器','int','你展示了一種能從軌道上擊穿戰艦的新型電磁砲。大議會全票通過，你成了菲歐歐。','你的發明在展示時炸掉了半間會議廳。','展示一套讓所有族群更合作的系統','cha','你的系統讓整個帝國的物流效率翻了一倍。你成了菲歐歐。','大議會覺得你的系統太理想化了。','繼續做研究','你說你還有太多東西沒研究完。']);
+tStd('tair',
+ ['一艘運輸機的駕駛員受傷了，有一隊火族戰士困在敵後等待撤離。','冒著砲火降落','phy','你把運輸機降在彈坑之間，把所有人都接了回來。你成了科爾維。','你被打中了引擎，勉強飛了回來。','繞一條遠路','int','你繞過了敵人的防空網，一個人都沒少。你成了科爾維。','繞路太遠，燃料不夠，你們在半路迫降了。','讓更有經驗的駕駛去','你在控制室裡看著他們回來，學到了很多。'],
+ ['艦隊需要一位新的護衛艦長。','在模擬戰裡拿第一','int','你在模擬戰中擊沉了三艘「敵艦」。你成了科爾弗雷，擁有了自己的護衛艦。','你在模擬戰中撞上了小行星。','在真正的戰鬥中證明自己','ws','你在一場遭遇戰裡擊退了兩艘獸人的戰艦。你成了科爾弗雷。','獸人的戰艦直接撞了過來，你的船受了重傷。','繼續當駕駛','你說你喜歡直接握著操縱桿。'],
+ ['艦隊司令老了，以太族要挑選新的艦隊指揮官。','展示你的艦隊戰術','int','你設計的陣型讓整支艦隊像一隻手一樣移動。你成了科爾艾爾。','你的陣型太複雜，其他艦長跟不上。','帶領艦隊打一場勝仗','ws','你帶領艦隊擊退了一支人類的巡邏艦隊。你成了科爾艾爾。','人類的戰艦比你想的還硬。你撤退了。','留在你的船上','你說你只想要一艘船。'],
+ ['以太族要選出一位科爾歐，統領整個星域的艦隊。','向以太族呈上你的戰績','cha','你的戰績讓以太族無話可說。你成了科爾歐，指揮整個星域的艦隊。','另一位艦隊指揮官的戰績更好。','帶著艦隊打通一條新的航道','int','你在亞空間風暴之間找到了一條安全的航道，整個帝國都受益。你成了科爾歐。','風暴比你想的還大，你帶著艦隊退了回來。','留在你的艦隊','你說你還想多飛幾年。']);
+tStd('twater',
+ ['一個人類的邊境殖民地願意談判，但他們很害怕。','用耐心安撫他們','cha','你花了三個月和他們喝茶聊天。最後他們同意加入更大的善。你成了波爾維。','他們的總督突然改變主意，把你趕了出去。','用利益打動他們','int','你給他們看了鈦帝國的醫療和糧食。他們同意了。你成了波爾維。','他們覺得你在收買他們，談判破裂了。','讓前輩去','你在旁邊看前輩談判，學到了很多。'],
+ ['一個外星種族的大使要來訪，水族需要一位主談人。','學會他們的語言和習俗','int','你把他們的語言學到連口音都一樣。他們很感動，簽下了盟約。你成了波爾弗雷。','你把一個重要的字發錯了音，對方覺得受到了侮辱。','用真誠打動他們','cha','你說了一個關於你小時候的故事，對方的大使哭了。你成了波爾弗雷。','對方不懂什麼是真誠。','把機會讓給別人','你推薦了一位更適合的同事。'],
+ ['一整個星區需要一位外交總長，負責和所有鄰居打交道。','展示你過去的成果','cha','你帶來的盟友名單比任何人都長。你成了波爾艾爾。','你的對手帶來了更多盟友。','提出一個大膽的計畫','int','你提出一個讓三個種族同時加入帝國的計畫。以太族同意了。你成了波爾艾爾。','計畫太大膽，以太族說要再想想。','留在第一線','你說你更喜歡面對面談判。'],
+ ['以太族要選出一位波爾歐，代表整個鈦帝國和銀河說話。','讓人類的一個星區加入帝國','cha','整個星區的人類總督們在同一天簽下了盟約。你成了波爾歐。','人類的審判官介入了。談判在一夜之間破裂。','用貿易網絡把銀河連起來','int','你建立的貿易網絡連接了七個種族。你成了波爾歐。','貿易網絡被獸人打斷了。','繼續當你的外交官','你說你還有很多人要說服。']);
+tStd('tether',
+ ['一場戰役陷入僵局，火族和土族的指揮官在爭吵誰該負責。','讓他們停下來','cha','你只說了一句話，兩個人就停下來向你道歉。你成了奧恩維。','你的話沒有人聽。這在以太族身上很少發生。','找出真正的問題','int','你發現問題出在補給線上，而不是任何人的錯。你成了奧恩維。','你找錯了問題。','讓他們自己吵完','你說爭吵也是更大的善的一部分。他們吵完後和好了。'],
+ ['一顆殖民星的居民開始懷疑更大的善。他們需要一位以太族去看看。','親自去和他們談','cha','你在廣場上講了一整天的話。到了晚上，所有人都跟著你一起唸更大的善。你成了奧恩弗雷。','有些人還是不信。他們被送去了重新教育中心。','先聽聽他們的不滿','wil','你聽完了他們的抱怨，改善了他們的生活。懷疑消失了。你成了奧恩弗雷。','你聽了太多，自己也開始有點懷疑。','派水族去處理','你派水族去了。他們處理得很好。'],
+ ['一整個星區的以太族議會缺了一位成員。','在議會上提出你的願景','cha','你描繪的未來讓整個議會都安靜了。你成了奧恩艾爾。','你的願景太大，議會說要再看看。','展示你帶領的星球有多繁榮','int','你治理的星球是整個星區最安定的。你成了奧恩艾爾。','你治理的星球出了一場意外。','留在你的星球','你說你的人民需要你。'],
+ ['最高議會的一位奧恩歐去世了。全帝國的以太族都在等，看誰會被選中。','為最高議會描繪一個統一的銀河','cha','你說了很久。說完的時候，整個大廳的以太族都站了起來。你成了奧恩歐。','另一位以太族的願景更加動人。','把你的一生成就呈給議會','wil','議會看完你的成就，一致同意你的提名。你成了奧恩歐。','議會說你還需要更多時間。','你不需要那個位置','你說，更大的善不需要你站在最高的地方。']);
+// ===== 鈦族的日常 =====
+ev({id:'t_gue',r:['TAU'],w:10,rep:3,t:'一群人類的士兵在戰場上被包圍了。他們看起來很害怕，也很疲倦。',ch:[
+ {l:'勸他們投降，加入更大的善',k:'cha',d:5,ok:{t:'他們放下了武器。幾年後，其中一些人穿著鈦族的盔甲，和你並肩作戰。人類管他們叫叛徒，鈦族叫他們「吉維薩」。',merit:5},no:{t:'他們寧死不降。你們只好開火。',merit:2}},
+ {l:'直接開火',k:'ws',d:5,ok:{t:'脈衝步槍的光照亮了整片陣地。戰鬥很快就結束了。',merit:4},no:{t:'他們拚命反擊。你們也有人倒下了。',hp:-3}}]});
+ev({id:'t_ork',r:['TAU','kroot'],w:10,rep:3,t:'一大群獸人從叢林裡衝了出來。牠們不在乎槍林彈雨，只想近身打架。',ch:[
+ {l:'保持距離，邊退邊射',k:'int',d:5,ok:{t:'你們一邊後退一邊射擊，獸人在追到你們之前就倒了一大片。',merit:4},no:{t:'獸人比你們跑得快。你們被衝散了。',hp:-3}},
+ {l:'讓克魯特傭兵去擋',k:'cha',d:4,ok:{t:'克魯特戰士衝上去和獸人打成一團。你們在後面補槍。',merit:3},no:{t:'克魯特傭兵沒有出現。你們只好自己擋。',hp:-3}}]});
+ev({id:'t_ethereal',r:['tfire','tearth','tair','twater','kroot'],w:8,rep:2,t:'一位以太族來到前線，站在所有人面前說話。他的聲音不大，但每個人都聽得很清楚。',ch:[
+ {l:'專心聽',ok:{t:'你覺得身上所有的疲倦都消失了。你可以再打一百場仗。',st:{wil:1},merit:2}},
+ {l:'偷偷觀察他',k:'int',d:6,ok:{t:'你發現，他說話時，周圍的人呼吸都變得一致了。你不知道這代表什麼，但你決定不告訴任何人。',st:{int:1}},no:{t:'他忽然看向你。你立刻低下了頭。',susp:15}}]});
+ev({id:'t_drone',r:['TAU'],w:7,rep:2,t:'你分到了一台新的無人機。它圓圓的，會發出小小的嗶嗶聲，好像很想跟你說話。',ch:[
+ {l:'替它取個名字',ok:{t:'你叫它「小圓」。它很喜歡。至少它的嗶嗶聲變得比較高了。',st:{cha:1}}},
+ {l:'調整它的程式',k:'int',d:5,ok:{t:'你讓它的反應快了一倍。下一場仗，它替你擋下了一發子彈。',mhp:1},no:{t:'你把它弄壞了，它現在只會繞著你轉圈。'}}]});
+ev({id:'t_nec',r:['TAU','kroot'],era:['m41','m42'],w:6,rep:2,t:'一顆被鈦族殖民的星球地底下，有東西醒過來了。金屬骷髏從沙漠裡站起來，牠們不接受任何談判。',ch:[
+ {l:'組織撤退',k:'int',d:6,ok:{t:'你們在綠光照到殖民地之前撤走了大部分的人。',merit:5},no:{t:'有些人沒能撤出來。',merit:1,hp:-2}},
+ {l:'用重武器打穿牠們',k:'ws',d:7,ok:{t:'電磁砲把牠們打成碎片，碎片沒有再站起來。',merit:6},no:{t:'你打碎了一具，三具從後面爬了上來。',hp:-4}}]});
+ev({id:'t_chaos',r:['TAU','kroot'],era:['m42'],w:8,rep:2,t:'大裂隙打開之後，鈦帝國第一次真正見到了混沌。一群長著角的戰士從一道發光的裂縫裡走出來，他們的盔甲會流血。',ch:[
+ {l:'冷靜地射擊',k:'wil',d:6,ok:{t:'你強迫自己不去聽牠們的尖叫，一槍一槍射倒牠們。以太族說，這就是更大的善的力量。',merit:6},no:{t:'你聽見了牠們的聲音。那些聲音在你夢裡待了好幾個禮拜。',corr:15,hp:-2}},
+ {l:'撤退並回報',k:'int',d:5,ok:{t:'你帶回了第一手的情報，土族根據它設計了新的護盾。',merit:4},no:{t:'撤退時你被追上了。',hp:-4}}]});
+ev({id:'t_farsight',r:['tfire'],w:5,once:1,c:function(s){return rkOf(s,'tfire')>=2;},t:'一個陌生人塞給你一份訊息。訊息來自遠視指揮官，那個帶著一整支軍隊離開帝國的傳奇叛徒。他說以太族在對所有人說謊。',ch:[
+ {l:'燒掉訊息',k:'wil',d:5,ok:{t:'你燒掉了它，把這件事忘掉了。大概吧。',st:{wil:1}},no:{t:'你燒掉了它，但那些字一直留在你腦子裡。',susp:20}},
+ {l:'回覆他',ok:{t:'你回覆了。幾個月後，你收到了一份座標。',susp:40,f:'farsight'}}]});
+ev({id:'t_defect',r:['tfire','tair'],w:6,once:1,c:function(s){return !!s.f.farsight;},t:'那份座標指向帝國東邊的遠視飛地。你的船隻要偏離航線幾天，就能抵達。',ch:[
+ {l:'出發',k:'int',d:6,ok:{die:'tau_enclave',abs:1},no:{t:'以太族的人在港口攔住了你。你說你只是迷路了。',susp:40}},
+ {l:'留下來',ok:{t:'你把座標刪掉了。你告訴自己，更大的善比任何人都重要。',f:'!farsight',susp:-20}}]});
+ev({id:'t_crisis',r:['tfire'],w:9,rep:3,c:function(s){return rkOf(s,'tfire')>=2;},t:'你的危機戰鬥服在戰場上全速推進，前方是一輛人類的重型坦克。',ch:[
+ {l:'用融化槍貼近打它',k:'ws',d:6,ok:{t:'坦克被你燒出了一個大洞，從裡面冒出黑煙。',merit:5},no:{t:'坦克的砲塔轉了過來，你的戰鬥服被打掉了一隻手臂。',hp:-4}},
+ {l:'呼叫氣族的空中支援',k:'cha',d:5,ok:{t:'一架飛機從雲層裡衝出來，一發飛彈就解決了它。',merit:3},no:{t:'空中支援來晚了。你只好自己撤退。',hp:-2}}]});
+ev({id:'t_design',r:['tearth'],w:11,rep:3,t:'前線傳回來一份報告：火族的戰鬥服在某顆冰雪世界上經常故障。',ch:[
+ {l:'重新設計散熱系統',k:'int',d:5,ok:{t:'新的散熱系統讓故障率降到了零。火族的戰士寫信來謝謝你。',merit:5},no:{t:'新設計在高溫星球上出了問題。你得再改一次。',merit:1}},
+ {l:'親自去前線看看',k:'phy',d:6,ok:{t:'你在前線待了一個月，找出了問題的根源：冰。',merit:4,st:{int:1}},no:{t:'你在前線凍傷了腳趾。',hp:-2}}]});
+ev({id:'t_dog',r:['tair'],w:11,rep:3,t:'一群人類的戰機闖進了你負責的空域。',ch:[
+ {l:'正面迎擊',k:'ws',d:5,ok:{t:'你擊落了三架敵機，剩下的逃走了。',merit:5},no:{t:'你的機翼被打穿了，勉強飛了回來。',hp:-3}},
+ {l:'把牠們引進防空網',k:'int',d:5,ok:{t:'你帶著牠們飛進了地面的防空火網。一架都沒有逃出去。',merit:5},no:{t:'牠們沒有上當。',merit:1}}]});
+ev({id:'t_treaty',r:['twater'],w:11,rep:3,t:function(s){return pick(s,['一個維斯皮德族的蜂巢','一群人類的商人','一個一直很孤立的外星種族','一個剛被鈦族征服的人類世界'])+'需要你去談判。';},ch:[
+ {l:'用誠意打動他們',k:'cha',d:5,ok:{t:'他們同意了。更大的善又多了一群信徒。',merit:5},no:{t:'他們不相信你。談判拖了好幾年。',merit:1}},
+ {l:'用條件說服他們',k:'int',d:5,ok:{t:'你開出了他們無法拒絕的條件。',merit:4},no:{t:'他們開出了你無法接受的條件。'}}]});
+ev({id:'t_aun',r:['tether'],w:11,rep:3,t:'一顆殖民星上的各族群又在吵架了：土族說火族浪費資源，火族說土族不懂戰爭。',ch:[
+ {l:'站到兩邊中間',k:'cha',d:5,ok:{t:'你一開口，所有人都安靜了。你讓他們各退一步。',merit:5},no:{t:'他們還在吵，只是聲音小了一點。',merit:1}},
+ {l:'用更大的善提醒他們',k:'wil',d:5,ok:{t:'你提醒他們，每個人都只是更大的善的一部分。他們低頭不語，然後各自回去工作了。',merit:4},no:{t:'有人小聲說，以太族每次都這樣說。',susp:5}}]});
+ev({id:'t_secret',r:['tether'],w:5,once:1,c:function(s){return rkOf(s,'tether')>=2;},t:'一位老以太族在臨終前把你叫到床邊，說他要告訴你一個關於以太族的秘密。',ch:[
+ {l:'聽他說',k:'wil',d:6,ok:{t:'他說的事，你一輩子都不會說出去。你只是從此更加小心地說每一句話。',st:{wil:2}},no:{t:'他說的事讓你徹夜難眠。',st:{wil:1}}},
+ {l:'讓他安靜地走',ok:{t:'你握著他的手，直到他閉上眼睛。有些秘密，也許不知道比較好。',st:{cha:1}}}]});
+// ===== 戰役 =====
+ev({id:'tw_taros',y:40957,r:['TAU','kroot','tyouth'],t:'人類的帝國派了一支大軍來搶塔羅斯星。那是一顆沙漠世界，地底下有鈦族需要的礦產。人類的軍隊從天上空降下來，塔羅斯戰役開始了。',ch:[
+ {l:function(s){return s.role==='tyouth'?'幫忙疏散平民':'守住陣地，等對方的補給線斷掉';},k:'int',d:6,ok:{t:'人類的補給越拉越長，最後撐不住了。他們撤退時，塔羅斯依然是鈦帝國的。',merit:8,f:'taros'},no:{t:'人類的空降兵比你想的還兇猛。你受了傷，但最後鈦帝國還是守住了塔羅斯。',hp:-4,f:'taros'}},
+ {l:'主動出擊',c:function(s){return s.role!=='tyouth';},k:'ws',d:6,ok:{t:'你帶隊突襲了人類的一個前進基地，燒掉了他們的燃料庫。',merit:8,f:'taros'},no:{t:'人類的伏擊比你想的還快。你撤退了。',hp:-5,f:'taros'}}]});
+ev({id:'tw_agrellan',y:40999,r:['TAU','kroot'],t:'人類發動了一場針對鈦帝國的大型遠征。指揮官影日決定在阿格雷蘭星打一場「考雍」：讓敵人深入，再一口吃掉他們。',ch:[
+ {l:'當誘餌',k:'wil',d:7,ok:{t:'你守在一座看起來快要失守的城市裡，把敵人引進了陷阱。影日的反擊把他們打得粉碎。',merit:10},no:{t:'誘餌當得太真了。你差一點就真的被吃掉。',hp:-5,merit:4}},
+ {l:'當收網的那一方',k:'ws',d:7,ok:{t:'你從側翼殺出，把整支人類的戰團困在了廢墟裡。',merit:10},no:{t:'敵人察覺了陷阱，你們的突擊被擋了下來。',hp:-4}}]});
+ev({id:'tw_sphere',y:41005,r:['TAU','kroot'],t:'大裂隙打開之後，鈦帝國發動了第四次擴張。一支巨大的艦隊出發，要把更大的善帶到更遠的地方。',ch:[
+ {l:'加入擴張艦隊',k:'wil',d:6,ok:{t:'艦隊在亞空間風暴裡顛簸了好幾個月，最後抵達了一片新的星域。那裡的人類已經被帝國遺忘很久了，有些人願意聽你們說話。',merit:8},no:{t:'艦隊在風暴裡失散了。你的船漂流了一年才被找到。',hp:-3}},
+ {l:'留下守住後方',ok:{t:'你守著帝國的邊境，看著艦隊一艘一艘消失在星空裡。',merit:3}}]});
+// ===== 克魯特 =====
+RK('kroot',{t:['克魯特戰士','獵手長','塑形者','大塑形者'],eff:{1:{st:{ws:1}},2:{st:{int:1,wil:1}},3:{st:{cha:1}}},end:{3:'kroot_master'}});
+P('kroot',0,{m:5,n:2,t:'你的族群需要一位新的獵手長，帶領年輕的戰士去狩獵。',ch:[
+ ['帶回最大的獵物','ws',4,'你帶回了一頭巨獸，全族吃了三天。你成了獵手長。','獵物跑掉了。你只帶回了一身傷。',{hp:-2}],
+ ['教年輕人如何追蹤','int',4,'你教的年輕人個個都成了好獵手。你成了獵手長。','年輕人在森林裡迷路了，你找了好幾天才把他們帶回來。']],
+ dec:['繼續當戰士','你說你還想多打幾場仗。']});
+P('kroot',1,{m:10,n:3,t:'族群的塑形者老了。他要選一個繼承人，學會判斷族人該吃什麼、不該吃什麼。',ch:[
+ ['說出你對吃的理解','int',5,'你說，吃錯東西的族群會走進死路，吃對東西的族群才能進化。塑形者點點頭，收你當繼承人。你成了塑形者。','你說錯了一個重點。塑形者搖了搖頭。'],
+ ['帶回一種新的獵物','ws',5,'你帶回了一種從沒見過的生物。全族吃下去後，眼睛變得更尖了。你成了塑形者。','那種生物有毒，全族拉了好幾天肚子。',{hp:-2}]],
+ dec:['你不想承擔這麼大的責任','你說族群的未來太重，你扛不起來。']});
+P('kroot',2,{m:18,n:4,t:'好幾個克魯特族群要合併，需要一位大塑形者帶領所有人。',ch:[
+ ['讓所有族群一起享用一場盛宴','cha',6,'你準備的盛宴讓所有族群都吃得心滿意足，他們一起推舉你成為大塑形者。','有個族群覺得你偏心。合併失敗了。'],
+ ['帶領大家打一場大勝仗','ws',6,'你帶著所有族群打敗了一支獸人大軍。戰後的盛宴上，大家推舉你為大塑形者。','仗打輸了，合併的事暫時沒人提了。',{hp:-3}]],
+ dec:['讓年輕的塑形者去','你說年輕人更懂新世界。']});
+ev({id:'k_eat',r:['kroot'],w:12,rep:4,t:function(s){return '戰鬥結束了。地上躺著'+pick(s,['一個獸人','一個人類士兵','一頭巨大的野獸','一個靈族戰士'])+'的屍體。塑形者說，吃下去的東西，會讓你變成什麼樣子。';},ch:[
+ {l:'吃下去',k:'phy',d:4,ok:function(s){var g=pick(s,[{t:'你的肌肉變得更結實了。',st:{phy:1}},{t:'你的眼睛變得更尖了。',st:{ws:1}},{t:'你的腦子變得更靈活了。',st:{int:1}}]);g.merit=2;return g;},no:{t:'你吃錯了東西，肚子痛了好幾天。',hp:-2,susp:5}},
+ {l:'先問塑形者',k:'int',d:4,ok:{t:'塑形者說這個可以吃，那個不行。你只吃了可以吃的部分，變強了一點。',st:{phy:1}},no:{t:'塑形者說的話你聽不太懂。你乾脆不吃了。'}}]});
+ev({id:'k_merc',r:['kroot'],w:10,rep:3,t:function(s){return pick(s,['一個人類的行商浪人','一位鈦族的水族使者','一群人類海盜'])+'想雇用你們的族群去打一場仗，報酬是糧食和新的獵物。';},ch:[
+ {l:'接下這份工作',k:'ws',d:5,ok:{t:'你們打贏了，報酬很豐厚，而且你們吃到了很多新的東西。',merit:4,st:{phy:1}},no:{t:'這場仗比雇主說的還難打。',hp:-3,merit:1}},
+ {l:'談更高的報酬',k:'cha',d:5,ok:{t:'雇主多給了一倍。克魯特不笨，只是看起來像。',merit:3},no:{t:'雇主找了別的族群。'}}]});
+ev({id:'k_hound',r:['kroot'],w:8,rep:2,t:'你在森林裡發現了一窩克魯特獵犬的幼崽，牠們的母親不見了。',ch:[
+ {l:'帶回族群養大',k:'cha',d:4,ok:{t:'獵犬們長大後成了族群最好的追蹤者，牠們最喜歡你。',merit:3},no:{t:'有一隻咬了你的手指。你還是把牠們養大了。',hp:-1}},
+ {l:'留在原地等母親回來',ok:{t:'母親回來了，看了你一眼，帶著孩子走了。你覺得這樣也好。',st:{wil:1}}}]});
+ev({id:'k_tau',r:['kroot'],era:['m41','m42'],w:8,rep:2,t:'一位鈦族的指揮官來找你們族群，請你們在下一場戰役中擔任前鋒。他說話很有禮貌，但你知道他也怕你們。',ch:[
+ {l:'答應他',k:'ws',d:5,ok:{t:'你們衝在最前面，殺穿了人類的防線。鈦族的指揮官從此對你們更加尊敬。',merit:5},no:{t:'前鋒的傷亡很重。鈦族的指揮官向你們道了歉。',hp:-3}},
+ {l:'問他什麼是更大的善',k:'int',d:5,ok:{t:'他解釋了很久。你聽懂了一些，覺得還不錯，雖然你更在意晚餐吃什麼。',st:{int:1}},no:{t:'他解釋了很久。你睡著了。'}}]});
+(function(){var E={
+ tau_kia:{n:'為更大的善犧牲',r:1,t:'你倒在戰場上。你的名字被刻在殖民地的紀念牆上，旁邊還有成千上萬個名字。以太族說，你們都是更大的善的一部分。'},
+ tau_old:{n:'短暫而充實的一生',r:2,t:'鈦族的壽命不長，你在六十多歲時安靜地去世了。你做好了自己的那一份，帝國因為你又往前走了一小步。'},
+ tau_acc:{n:'工廠的意外',r:2,t:'你在測試一件新武器時出了意外。你的名字被寫進了安全手冊的第一頁。'},
+ tau_void:{n:'消失在虛空裡',r:2,t:'你的船在一場戰鬥中被擊中，消失在虛空中。氣族的同伴們在星空下為你唱了一首歌。'},
+ tau_el:{n:'夏斯艾爾',r:3,t:'你指揮你的狩獵小隊打了一輩子的仗，用考雍與蒙卡贏得了無數場勝利。你最後死在前線，和你的戰士們在一起。'},
+ tau_o:{n:'夏斯歐：帝國之劍',r:4,h:1,t:'你成了鈦帝國最傑出的指揮官之一，你的戰術被寫進了火族的教材。你死後，以太族把你的戰鬥服放在一座紀念館裡，每一個年輕的火族戰士都要去看一次。'},
+ tau_fio:{n:'菲歐歐：帝國的雙手',r:4,h:1,t:'你設計的武器和城市遍布鈦帝國。你死時，整個土族停工了一天，這在鈦族的歷史上很少發生。'},
+ tau_kor:{n:'科爾歐：群星的駕馭者',r:4,h:1,t:'你統領的艦隊在星空中從未迷路。你死後，氣族把你的骨灰撒在虛空中，讓你永遠在群星之間飛翔。'},
+ tau_por:{n:'波爾歐：帝國的聲音',r:4,h:1,t:'你一輩子說服了無數個種族加入更大的善。你死時，七種不同的語言為你唸了悼詞。'},
+ tau_aun:{n:'奧恩歐：更大的善的化身',r:4,h:1,t:'你坐上了最高議會的位置，引導整個鈦帝國走向你描繪的未來。你死後，成千上萬的鈦族為你哭泣，有些人哭了好幾個禮拜，好像他們身體裡有什麼東西也跟著你走了。'},
+ tau_aunold:{n:'以太族的長眠',r:3,t:'你活得比其他族群的鈦族都久，見證了好幾代人的生老病死。你最後在一個安靜的早晨去世了，你的星球為你默哀了一整天。'},
+ tau_aundead:{n:'以太族之死',r:2,t:'你在一次刺殺中死去。消息傳開之後，整顆星球的鈦族都陷入了一種奇怪的狂怒，一夜之間把刺客的同夥全都找了出來。'},
+ tau_enclave:{n:'遠視飛地',r:3,h:1,t:'你逃到了遠視飛地。那裡的鈦族不聽以太族的話，卻依然相信更大的善。你在那裡度過餘生，偶爾會想，自己到底是叛徒，還是唯一看清真相的人。'},
+ tau_reedu:{n:'重新教育',r:2,a:1,t:'你被送進了重新教育中心，再也沒有出來。外面的人說你在那裡過得很平靜。他們說的是真的。'},
+ kroot_kia:{n:'被族人吃下去',r:1,t:'你戰死了。族人們按照傳統吃掉了你，好讓你的力量留在族群裡。這是克魯特最大的榮耀。'},
+ kroot_old:{n:'老塑形者的晚年',r:2,t:'你活到很老，吃過很多種生物，身上帶著它們的影子。你死後，族人們吃掉了你，把你的智慧傳了下去。'},
+ kroot_exile:{n:'被族群放逐',r:2,t:'你吃了不該吃的東西，變成了族人不認得的樣子。你一個人在荒野裡活了下去，最後變成了一種新的生物。沒有人知道你後來的樣子。'},
+ kroot_master:{n:'大塑形者',r:4,h:1,t:'你帶領好幾個克魯特族群走向新的進化之路。你死後，所有族群為你辦了一場最盛大的宴會，每個人都吃了你的一部分。你的智慧從此活在整個種族裡。'}
+};for(var k in E)G.ENDS[k]=E[k];})();
+G.FILL.tfire=['你在前線度過了好幾年，學會了考雍的耐心，也學會了蒙卡的果斷。'];
+G.FILL.tearth=['你在工廠和研究所之間來回奔波，替帝國造出了一批又一批的東西。'];
+G.FILL.tair=['你在虛空中飛了好幾年，幾乎沒有踏上過地面。'];
+G.FILL.twater=['你和好幾個種族談了好幾年的生意，帝國的版圖又大了一點。'];
+G.FILL.tether=['你在議會和殖民地之間來回，讓每個人都記得自己是為了什麼而活。'];
+G.FILL.tyouth=['你在學院裡又長大了一點。'];
+G.FILL.kroot=['你和族人們打獵、打仗、吃東西。這是很好的幾年。','你吃了一種新的生物，覺得自己變得有點不一樣了。'];
+
+;
+G.RKS.m=0.4;
+;
+// ===== 太空死靈：從六千萬年的沉睡中甦醒 =====
+function DYN(s){if(!s.f.dyn){var d=pick(s,['薩雷克','諾維坦','賽塔克','阿塔蘇','馬隆提爾','歐瑞坎','尼哈卡'])+'王朝';s.dynN=d;s.f.dyn=1;}return s.dynN||'你的王朝';}
+ev({id:'n_wake',r:['NEC'],pri:8,once:1,t:function(s){return '墓穴的綠光一盞一盞亮起。'+DYN(s)+'的霸主坐在王座上，看著他的軍隊從牆壁裡走出來。他說：「這個銀河被一群短命的種族佔走了。我們要把它拿回來。」';},ch:[
+ {l:'舉起武器',ok:{t:'你和成千上萬具金屬軀殼一起舉起了武器。你們的動作完全一致。',merit:2}},
+ {l:'試著回想自己的名字',k:'wil',d:5,ok:function(s){return {t:'你想起來了：你叫'+s.name.split('·')[0]+'。這個名字讓你覺得自己還是一個人。',st:{wil:1},f:'memory'};},no:{t:'你想不起來。你只記得一片沙漠，還有一個人的笑聲。',st:{wil:1}}}]});
+// ===== 階級 =====
+RK('nwar',{t:['死靈戰士','不朽者','巫妖衛士'],eff:{1:{mhp:2},2:{mhp:2,st:{ws:1}}},end:{2:'nc_lych'}});
+P('nwar',0,{m:5,n:2,t:'霸主的不朽者部隊缺了人。只有保留了一點戰鬥本能的戰士，才有資格換上更堅固的身體。',ch:[
+ ['在戰場上證明你的本能','ws',4,'你在戰場上走得比其他戰士都穩，射得比其他戰士都準。你的身體被重新鍛造，成了不朽者。','你被打成了碎片，修復甲蟲花了很久才把你拼回去。',{hp:-2}],
+ ['讓技術神學家檢查你','wil',4,'技術神學家說你的心智比其他戰士完整一點點。你成了不朽者。','技術神學家搖搖頭，在你的額頭上蓋了個記號。']],
+ dec:['你什麼都不想','你繼續站在隊列裡。死靈戰士不需要想。']});
+P('nwar',1,{m:10,n:3,t:'霸主的巫妖衛士在一場刺殺中被摧毀了一位。霸主需要一個新的貼身護衛。',ch:[
+ ['在霸主面前擋下一擊','phy',5,'你在一場襲擊中用身體擋住了射向霸主的光束。霸主看了你一眼，說：「這個留著。」你成了巫妖衛士。','你擋了，但擋得不夠好。霸主受了一點擦傷，看你的眼神很冷。',{hp:-3}],
+ ['讓霸主看見你的忠誠','wil',5,'霸主讓你在王座前站了一百年。你一次都沒有動過。你成了巫妖衛士。','你站了九十九年，在最後一年動了一下。'],],
+ dec:['留在戰線上','你繼續當你的不朽者。']});
+RK('nnob',{t:['死靈領主','霸主','法老王'],eff:{1:{st:{cha:1}},2:{st:{cha:1,wil:1}}},end:{1:'nc_overlord',2:'nc_phaeron'}});
+P('nnob',0,{m:8,n:3,t:function(s){return DYN(s)+'的一顆附屬世界剛剛甦醒，那裡還沒有霸主。';},ch:[
+ ['親自去接管它','cha',5,'你走進那顆世界的墓穴時，所有的戰士都轉過頭來看著你。你成了霸主。','另一位領主比你早到了一步。'],
+ ['先用一場勝仗證明你的價值','ws',5,'你打退了一支在附近探索的人類艦隊。法老王把那顆世界賜給了你。你成了霸主。','人類的艦隊比你想的還頑強。你回來時少了一半的軍隊。',{hp:-2}]],
+ dec:['你不想離開法老王身邊','你說，宮廷才是真正的戰場。']});
+P('nnob',1,{m:18,n:4,t:'法老王的心智在甦醒時損壞了，他現在只會不斷地重複六千萬年前的一場宴會。整個王朝在等待新的統治者。',ch:[
+ ['在議會上宣布繼位','cha',7,function(s){return '霸主們一個接一個跪了下來。你成了'+DYN(s)+'的法老王。';},'有兩位霸主拒絕跪下。王朝分裂成了三個。'],
+ ['先除掉其他競爭者','int',7,function(s){return '你的對手們一個接一個在「意外」中被相位傳送到了虛空裡。你成了'+DYN(s)+'的法老王。';},'你的計畫被發現了。',{susp:25}]],
+ dec:['讓老法老繼續他的宴會','你說，他的宴會也許比你的戰爭更有意義。']});
+RK('ncry',{t:['技術神學家學徒','技術神學家','大技術神學家'],eff:{1:{st:{int:1}},2:{st:{int:2}}},end:{2:'nc_cryptek'}});
+P('ncry',0,{m:6,n:2,t:'墓穴的一台相位機器壞了，霸主問誰能修好它。',ch:[
+ ['重新計算它的相位參數','int',4,'機器重新啟動了，它把一整個軍團傳送到了敵人的背後。你成了正式的技術神學家。','機器把一座山傳送到了錯誤的地方。'],
+ ['向你的老師請教','cha',4,'你的老師教了你一個六千萬年前的祕訣。你修好了機器，成了技術神學家。','你的老師在六千萬年前就已經瘋了。']],
+ dec:['讓別人去修','你在旁邊看，學到了不少。']});
+P('ncry',1,{m:14,n:3,t:'霸主想要一件能讓整顆恆星熄滅的武器。王朝的技術神學家們都在搶這份工作。',ch:[
+ ['設計一座恆星抑制塔','int',6,'恆星在你的面前慢慢變暗了。霸主任命你為大技術神學家。','恆星沒有變暗，反而爆發了一次。你的實驗室不見了。',{hp:-3}],
+ ['偷走對手的設計','int',6,'你的對手後來在一次相位實驗中意外消失了。你成了大技術神學家。','你的對手發現了。你們兩個現在是死敵。',{susp:15}]],
+ dec:['做你自己的研究','你說你對恆星沒興趣。']});
+// ===== 死靈的日常 =====
+ev({id:'n_mem',r:['NEC'],w:9,rep:3,t:function(s){return pick(s,['你在戰鬥中忽然想起了一段畫面：一個孩子在陽光下奔跑。你不知道那是誰。','你經過一座倒塌的雕像，覺得它的臉很眼熟。','你聽見一個聲音在唱歌。那是一首六千萬年前的搖籃曲，現在沒有任何活人記得。']);},ch:[
+ {l:'抓住那段記憶',k:'wil',d:5,ok:{t:'你記住了它。這讓你覺得自己還有一點點像個人。',st:{wil:1},corr:-5},no:{t:'記憶散掉了。你覺得心裡空了一塊，然後連這種感覺也不見了。',corr:5}},
+ {l:'不去想它',ok:{t:'你繼續前進。記憶對一具機器沒有用處。'}}]});
+ev({id:'n_harvest',r:['NEC'],w:10,rep:3,t:'一顆住著人類的世界坐落在你們王朝的古老疆域上。霸主說，那些人是住在別人家裡的害蟲。',ch:[
+ {l:'執行清除',k:'ws',d:5,ok:{t:'綠色的光束掃過城市。那顆世界重新屬於了王朝。',merit:5},no:{t:'人類的抵抗比你想的還頑強。你們花了好幾年才清乾淨。',hp:-3,merit:2}},
+ {l:'建議把他們趕走就好',k:'cha',d:6,ok:{t:'霸主覺得很有趣，讓你試試看。人類逃走了，帶著他們對死靈的恐懼。',merit:2,st:{cha:1}},no:{t:'霸主覺得你的提議很奇怪。',susp:15}}]});
+ev({id:'n_court',r:['nnob','ncry'],w:10,rep:3,t:function(s){return DYN(s)+'的宮廷裡，兩位貴族為了一個六千萬年前的座位問題吵了起來。按照禮儀，這件事必須要有人來裁決。';},ch:[
+ {l:'翻閱古老的禮儀典籍',k:'int',d:5,ok:{t:'你在第七千四百頁找到了答案。兩位貴族都很滿意。',merit:3},no:{t:'典籍在第七千四百頁缺了一角。'}},
+ {l:'讓他們決鬥',k:'cha',d:4,ok:{t:'決鬥打了三天。最後兩位貴族都很滿意，因為他們終於有事可做了。',merit:2},no:{t:'決鬥打壞了宮廷的一整面牆。',susp:5}}]});
+ev({id:'n_trazyn',r:['NEC'],w:5,once:1,t:'一位叫崔金的死靈霸主來拜訪你們的王朝。他是個收藏家，收集銀河各地的「有趣的東西」，包括活人、聖物和整座城市。他看你的眼神，好像你也很有趣。',ch:[
+ {l:'送他一件禮物',k:'cha',d:5,ok:{t:'他很高興，回送了你一件人類的聖物，說它在人類那邊值一整個星區。',merit:3},no:{t:'他說你的禮物很普通，然後順手收走了你身後的一尊雕像。'}},
+ {l:'看好你的東西',k:'int',d:5,ok:{t:'他離開時什麼都沒帶走。這是他第一次空手離開別人家。',st:{int:1}},no:{t:'他離開後，你發現自己少了一隻手臂。修復甲蟲花了一個月才長回來。',hp:-2}}]});
+ev({id:'n_imotekh',r:['NEC'],w:6,once:1,t:'暴風之主伊莫泰赫派來了使者。他是薩雷克王朝最偉大的將領，正在把附近所有的死靈世界統一在他的旗幟下。',ch:[
+ {l:'宣誓效忠',ok:{t:'你的王朝成了薩雷克的附庸。伊莫泰赫的戰爭從此也是你的戰爭。',merit:4,f:'sautekh'}},
+ {l:'拒絕他',k:'wil',d:6,ok:{t:'使者看了你很久，然後離開了。伊莫泰赫似乎覺得你值得留著當個對手。',st:{wil:1}},no:{t:'使者離開後的第三天，天上出現了閃電，那是伊莫泰赫的軍隊。',hp:-4}}]});
+ev({id:'n_ork',r:['NEC'],w:9,rep:3,t:'一群獸人闖進了你們的墓穴，牠們在拆你們的機器，說要做「更快的東西」。',ch:[
+ {l:'把牠們全部消滅',k:'ws',d:5,ok:{t:'獸人們倒成了一片。但你知道，牠們的孢子已經落在了墓穴裡。',merit:4},no:{t:'獸人不怕死，牠們只怕無聊。你們打了好幾年。',hp:-3,merit:1}},
+ {l:'把整群獸人相位傳送走',c:function(s){return s.role==='ncry';},k:'int',d:5,ok:{t:'獸人們消失在綠光裡。據說牠們出現在了三光年外的一顆人類農業世界上。',merit:3},no:{t:'傳送出了點問題，牠們只被傳送到了墓穴的另一頭。'}}]});
+ev({id:'n_eld',r:['NEC'],w:7,rep:2,t:'一群靈族先知出現在你們的墳墓世界上。他們想在你們完全醒來之前，把墓穴重新封起來。',ch:[
+ {l:'阻止他們',k:'ws',d:6,ok:{t:'你們擊退了先知，他們的靈魂石滾落在沙地上。',merit:5},no:{t:'先知的魔法讓你們半個墓穴又睡回去了。',hp:-3}},
+ {l:'和他們談談',k:'cha',d:7,ok:{t:'你們達成了一個奇怪的協議：在共同的敵人面前，暫時互不侵犯。',merit:3,st:{cha:1}},no:{t:'靈族不和死靈談判。'}}]});
+ev({id:'n_tau',r:['NEC'],w:7,rep:2,t:'一群年輕的種族在你們的墳墓世界上建了殖民地。他們的藍色皮膚在沙漠裡很顯眼。他們一直在說「更大的善」。',ch:[
+ {l:'清除他們',k:'ws',d:5,ok:{t:'殖民地在一個晚上就消失了。',merit:4},no:{t:'他們的戰鬥服比你想的還結實。',hp:-2,merit:2}},
+ {l:'觀察他們',k:'int',d:5,ok:{t:'你發現他們的領袖身上有一種奇特的費洛蒙。這讓你想起星神也曾經用類似的方法控制過你們。',st:{int:1}},no:{t:'他們發現了你，派了一個水族使者來談判。'}}]});
+ev({id:'n_shard',r:['nnob','ncry'],w:5,once:1,t:'你的技術神學家在墓穴最深處找到了一塊被封印的星神碎片。它在跟你說話，說它可以給你任何你想要的東西。',ch:[
+ {l:'把它封得更緊',k:'wil',d:6,ok:{t:'你把它封了起來，而且封得比六千萬年前更緊。你記得上一次聽它說話的代價。',st:{wil:2}},no:{t:'你封了起來，但它的聲音已經在你的腦子裡了。',corr:20}},
+ {l:'驅使它為你作戰',k:'int',d:8,ok:{t:'你用一套古老的束縛協議驅使碎片上了戰場，它把一整支艦隊燒成了灰。',merit:10,f:'shard'},no:{t:'碎片掙脫了束縛，燒掉了半座墓穴才被重新封住。',hp:-5,susp:20}}]});
+ev({id:'n_flay',r:['NEC'],w:6,rep:2,t:'你在戰場上遇到了一具剝皮者。牠披著敵人的皮，不停地喃喃自語。牠說只要披上活人的血肉，就能再次感覺到溫暖。',ch:[
+ {l:'摧毀牠',k:'ws',d:5,ok:{t:'你把牠打成了碎片。你告訴自己，絕對不要變成那樣。',st:{wil:1}},no:{t:'牠在你身上留下了一道深深的爪痕。',hp:-2,corr:5}},
+ {l:'聽牠說',ok:{t:'你聽了一會兒。牠說的話讓你感到一陣奇怪的飢餓。',corr:15}}]});
+// ===== 戰役 =====
+ev({id:'nw_cadia',y:40999,r:['NEC'],t:'人類的卡迪亞星上，有一種叫「塔架」的古老建築。它們是死靈六千萬年前建的，用來把亞空間擋在外面。現在混沌大軍正在拆毀它們。',ch:[
+ {l:'前往卡迪亞，守護塔架',k:'wil',d:6,ok:{t:'你和一群人類並肩作戰，雖然你們誰也沒有跟誰說話。塔架最後還是倒了，卡迪亞也陷落了，但你帶回了塔架的設計圖。',merit:8,f:'cadia'},no:{t:'你到得太晚了，卡迪亞已經碎了。',merit:2}},
+ {l:'不管它，人類自己的事',ok:{t:'幾天後，銀河被一道大裂縫撕開了。霸主沉默了很久。',st:{wil:1}}}]});
+ev({id:'nw_szarekh',y:41001,r:['NEC'],t:'沉默之王回來了。六千萬年前，他是所有死靈的最高統治者，是他把整個種族帶進了生物轉移。現在他從銀河的邊緣歸來，要讓所有的王朝重新聯合起來。',ch:[
+ {l:'跪下迎接他',ok:{t:'你跪了下去。你的王朝重新成為沉默之王的一部分。你不確定這是榮耀還是束縛。',merit:6,f:'silent'}},
+ {l:'看著他，什麼都不做',k:'wil',d:6,ok:{t:'沉默之王的目光掃過了你，沒有停留。你覺得他好像看懂了你在想什麼，而且並不在乎。',st:{wil:1}},no:{t:'你的身體自己跪了下去。六千萬年前寫進你身體裡的命令還在。',merit:3}}]});
+ev({id:'nw_pariah',y:41010,r:['NEC'],t:'在帕里亞星系，一個叫「靜默之王」的死靈霸主正在建造一座可以讓整片星域的靈魂熄滅的巨大塔網。人類的帝國派出了大軍來摧毀它。',ch:[
+ {l:'守護塔網',k:'ws',d:6,ok:{t:'人類的大軍在塔網下面變得越來越安靜，越來越絕望。你們守住了大部分的塔。',merit:8},no:{t:'人類的灰騎士摧毀了一座塔。你被打成了碎片。',hp:-5}},
+ {l:'偷偷研究塔網的原理',c:function(s){return s.role==='ncry';},k:'int',d:6,ok:{t:'你搞懂了塔網是怎麼吞噬靈魂的。這是一種很美的數學，也很可怕。',st:{int:2}},no:{t:'你看了太久，有一部分的你被塔網吞了進去。',corr:15}}]});
+ev({id:'n_end',r:['NEC'],pri:7,once:1,c:function(s){return s.year>=41060;},t:'你已經醒了很久。銀河又改變了好幾次，你的王朝也是。霸主說，有些戰士可以回到墓穴裡休息，等待下一次被需要。',ch:[
+ {l:'回到墓穴沉睡',ok:function(s){return {die:rkEndOf(s,s.role,rkOf(s))||'nc_sleep',abs:1};}},
+ {l:'繼續醒著',ok:{t:'你說你還不想睡。霸主點頭，說醒著的人總是比較有趣。',st:{wil:1}}}]});
+(function(){var E={
+ nc_phase:{n:'相位撤離',r:1,t:'你的身體受損太嚴重，被相位傳送回了墓穴。修復甲蟲沒能把你修好，你成了墓穴深處一堆安靜的碎片。'},
+ nc_sleep:{n:'再次沉睡',r:2,t:'你回到了墓穴，躺進了冰冷的沉睡艙。綠光一盞一盞熄滅。也許再過幾萬年，有人會再叫醒你。'},
+ nc_flayer:{n:'剝皮者的詛咒',r:2,t:'你終於披上了一張活人的皮。那一瞬間你覺得很溫暖。接著你發現自己再也停不下來了。'},
+ nc_destroyer:{n:'毀滅者',r:2,t:'你把自己的身體改造成了一台純粹的殺戮機器。你不再在乎王朝，也不再在乎記憶。你只想讓銀河裡所有活著的東西都死掉。'},
+ nc_purged:{n:'被霸主清除',r:2,a:1,t:'霸主的巫妖衛士把你按在王座前，技術神學家清空了你的心智。你又變回了一具普通的戰士，什麼都不記得了。'},
+ nc_lych:{n:'巫妖衛士',r:3,t:'你在霸主的王座旁站了好幾千年，替他擋下了無數次刺殺。你最後一次站起來時，身上已經沒有一塊原本的金屬了。'},
+ nc_overlord:{n:'霸主',r:3,h:1,t:'你統治著自己的墳墓世界，看著短命的種族在你的星空下來來去去。他們稱你為死神，你覺得這個稱呼還不錯。'},
+ nc_phaeron:{n:'法老王',r:4,h:1,t:'你統治著整個王朝，你的艦隊遮蔽了一片星域。你終於奪回了六千萬年前失去的東西，只是你已經不記得當初為什麼想要它們了。'},
+ nc_cryptek:{n:'大技術神學家',r:4,h:1,t:'你的發明熄滅過恆星，也撕開過時空。你最後消失在一場相位實驗裡。有人說你只是去了另一個維度，還在那裡繼續研究。'}
+};for(var k in E)G.ENDS[k]=E[k];})();
+G.FILL.nwar=['你在墓穴裡站崗站了好幾年，一動也不動。','你跟著軍團行軍，跨越了好幾個星系。'];
+G.FILL.nnob=['你在宮廷裡度過了好幾年，參加了一場又一場的宴會，雖然你已經吃不了東西了。'];
+G.FILL.ncry=['你在實驗室裡研究了好幾年，把物理法則一條一條拆開來看。'];
+
+;
+G.RKS.m=_rks;
+;
+// ===== 人類那一邊的戰役（對應異形路線的戰爭） =====
+(function(){var e=G.EV.h_armag3;e.t='獸人大軍閥加茲庫的大軍降臨阿瑪吉頓。第二次阿瑪吉頓戰爭爆發了。';})();
+ev({id:'hw_armag3',y:40998,r:['MORTAL'],c:function(s){return s.world==='armag'||(G.GROUPS.ASTFULL.indexOf(s.role)>=0&&hashStr(s.name+'a3')%5===0)||(G.GROUPS.GUARDALL.indexOf(s.role)>=0&&hashStr(s.name+'a3')%6===0);},t:function(s){return s.world==='armag'?'加茲庫回來了。這一次牠帶來的獸人比上次多了好幾倍，天空被太空殘骸塞滿。第三次阿瑪吉頓戰爭爆發了。':'你被調往阿瑪吉頓。加茲庫回來了，第三次阿瑪吉頓戰爭爆發，整個星區的部隊都被派了過去。';},ch:[
+ {l:'守在巢都的防線上',k:'wil',d:7,ok:{t:'你守了好幾年。巢都一座接一座地陷落又被奪回，你一直沒有離開。',merit:8},no:{die:'armag'}},
+ {l:'到灰燼荒原上獵殺獸人的坦克',k:'ws',d:7,ok:{t:'你在灰燼荒原上燒掉了好幾輛獸人的戰車。獸人們開始叫你「那個很難打的」。',merit:9},no:{die:'armag'}}]});
+ev({id:'hw_taros',y:40957,r:['GUARDALL'],c:function(s){return hashStr(s.name+'taros')%5===0;},t:'你的團被派到了一顆叫塔羅斯的沙漠世界。帝國說那裡有人類的總督投靠了鈦族，要把星球奪回來。空降兵從天上跳了下去。',ch:[
+ {l:'跟著空降兵跳下去',k:'phy',d:6,ok:{t:'你在沙漠裡打了一年。鈦族從來不跟你正面交手，他們只是一直往後退，然後在你的補給線上開火。最後帝國撤退了。你活著回來，學到了什麼叫「考雍」。',merit:6,f:'taros'},no:{t:'你落地時摔斷了腿，被抬上了第一批撤離船。幾個月後，你聽說整支遠征軍都撤了。',hp:-4,f:'taros'}},
+ {l:'守住登陸場',k:'wil',d:6,ok:{t:'你守著登陸場，看著補給一船一船送下去，又看著傷兵一船一船送回來。帝國最後撤退了。',merit:4,f:'taros'},no:{t:'鈦族的飛機炸掉了登陸場。你受了重傷。',hp:-5,f:'taros'}}]});
+ev({id:'hw_tau',r:['MIL','AST','commissar'],era:['m41','m42'],w:6,rep:2,c:function(s){return !s.xeno;},t:'你的部隊在東部邊境遇上了鈦族。他們的槍比你的長，射得比你遠，而且他們好像從不衝鋒。',ch:[
+ {l:'衝上去近身打',k:'phy',d:6,ok:{t:'你頂著脈衝步槍的火力衝進了他們的陣地。鈦族的士兵慌了，他們不擅長近戰。',merit:5},no:{t:'你衝到一半就倒下了。',hp:-4}},
+ {l:'找掩護，等他們過來',k:'int',d:6,ok:{t:'你等了三天。鈦族最後派了一個水族使者過來，問你們要不要加入更大的善。你的政委斃了他。',merit:3},no:{t:'他們沒有過來。他們只是把你們的陣地炸平了。',hp:-3}}]});
+ev({id:'hw_nec',r:['MIL','AST','MECH','INQ'],era:['m41','m42'],w:5,rep:1,c:function(s){return !s.xeno;},t:'一顆人類的邊境世界忽然斷了聯絡。你的部隊被派去調查，發現整座城市都空了，只有地上留著一些綠色的灼痕。',ch:[
+ {l:'往地底下追查',k:'wil',d:7,ok:{t:'你在地底下找到了一座巨大的墓穴，裡面有成千上萬具金屬骷髏在沉睡。你悄悄退了出來，把報告送了上去。',merit:7},no:{t:'有東西醒了。你逃了出來，身後的隊友一個都沒有跟上。',hp:-5,corr:5}},
+ {l:'呼叫軌道轟炸',k:'cha',d:6,ok:{t:'艦隊把整片區域轟成了玻璃。你不知道你們炸到了什麼，但它沒有再出現。',merit:4},no:{t:'艦隊拒絕了你的請求。'}}]});
+ev({id:'hw_eld',r:['MIL','AST','navy','navyoff'],w:5,rep:2,c:function(s){return !s.xeno&&s.year>29720;},t:'一群靈族戰士突然從一道不存在的門裡走了出來。他們打了一陣子，然後又突然消失了。沒有人知道他們為什麼來。',ch:[
+ {l:'追上去',k:'ws',d:7,ok:{t:'你打倒了一個靈族戰士。他胸口的寶石在你手裡變得冰冷。',merit:5},no:{t:'你追進了一片迷霧，什麼都沒找到。'}},
+ {l:'守住你的陣地',k:'wil',d:5,ok:{t:'你守住了。後來你聽說，靈族那天救了附近一顆星球，雖然那顆星球上的人也不知道。',merit:3},no:{t:'他們的狙擊手打中了你。',hp:-3}}]});
+ev({id:'hw_druk',r:['CIV','MIL','navy'],w:4,rep:1,c:function(s){return !s.xeno&&s.year>29720;},t:'夜裡，天空出現了一群尖銳的黑色飛船。牠們俯衝下來，帶走了好幾百個人。',ch:[
+ {l:'躲進地下室',k:'int',d:6,ok:{t:'你屏住呼吸躲了一整晚。第二天，你的鄰居們都不見了。',corr:5},no:{t:'牠們找到了你。你被拖進了飛船裡。後來的事你不想記得，但你活了下來，被一支帝國艦隊救了回來。',hp:-5,corr:10}},
+ {l:'拿起武器反抗',k:'ws',d:7,ok:{t:'你打倒了一個掠奪者。其他的笑著飛走了，好像你只是一個有趣的遊戲。',merit:5},no:{t:'你被一張網纏住了。',hp:-6}}]});
+// ===== 各族的硬仗：失敗可能致命（命運點可救回一次） =====
+ev({id:'xb_ork',r:['oboy','omek','oweird'],w:16,rep:6,t:function(s){return '你們這群小子撞上了'+pick(s,['一整排人類的坦克','一隊穿著藍色盔甲的星際戰士','另一個部落的小子','一群從地底爬出來的金屬骷髏','一隊騎著噴射摩托的尖耳朵'])+'。這是一場好架。';},ch:[
+ {l:'WAAAGH！衝啊！',k:'phy',d:6,ok:{t:'你一路揍到敵人的後面，又揍了回來。架打完了，你覺得自己又長大了一點。',merit:4,st:{phy:1}},no:function(s){return rnd(s)<0.55?{die:'ork_kia'}:{t:'你被打飛了，掉進一個彈坑裡。你爬出來的時候，架已經打完了。',hp:-5};}},
+ {l:'找個大傢伙一對一',k:'ws',d:7,ok:{t:'你和對方最大的那個打了一整天。最後你贏了，把他的頭盔當成了紀念品。',merit:6},no:function(s){return rnd(s)<0.6?{die:'ork_kia'}:{t:'對方比你大。你少了一顆牙，但多了一個故事。',hp:-5};}}]});
+ev({id:'xb_grot',r:['ogrot'],w:10,rep:4,t:'獸人老大要你跑到敵人的陣地前面，看看那裡有沒有地雷。',ch:[
+ {l:'跑過去',k:'phy',d:5,ok:{t:'你跑過去了，沒有踩到地雷。老大很失望。',merit:2},no:function(s){return rnd(s)<0.6?{die:'grot_dead'}:{t:'你踩到了一顆啞彈。你決定這輩子不要再踩任何東西了。',hp:-3};}},
+ {l:'推另一隻地精過去',k:'int',d:5,ok:{t:'另一隻地精替你跑了。老大沒注意到。',merit:1},no:{t:'老大注意到了。他踢了你一腳，然後叫你們兩個一起跑。',hp:-3}}]});
+ev({id:'xb_eld',r:['awar','aout'],w:9,rep:3,t:function(s){return '你被派去攔截'+pick(s,['一支獸人的艦隊','一群混沌的掠奪者','一支人類的遠征軍','一股從網道裂縫裡湧出來的惡魔'])+'。先知說，這一戰會決定很多人的命運。';},ch:[
+ {l:'正面迎戰',k:'ws',d:7,ok:{t:'你們用最少的代價打贏了這一仗。每一個靈族的生命都很珍貴。',merit:5},no:function(s){return rnd(s)<0.5?{die:'ae_stone'}:{t:'你受了重傷，被同伴拖回了網道。',hp:-5};}},
+ {l:'依照先知的指示，打完就走',k:'int',d:6,ok:{t:'你們只打了先知說的那一下，就消失在網道裡。敵人連你們是誰都不知道。',merit:3},no:{t:'先知看到的未來裡沒有你踩到的那塊石頭。',hp:-4}}]});
+ev({id:'xb_druk',r:['dkab','dwych'],w:9,rep:3,t:'一次突襲出了差錯，你們被人類的部隊圍在一座燃燒的城市裡，退回網道的門在三條街外。',ch:[
+ {l:'殺出一條血路',k:'ws',d:7,ok:{t:'你們殺出去了，還順手帶走了幾十個奴隸。',corr:-30,merit:4},no:function(s){return rnd(s)<0.5?{die:'dk_dead'}:{t:'你逃了回去，但身上多了好幾個洞。',hp:-5};}},
+ {l:'丟下同伴，自己先跑',k:'phy',d:5,ok:{t:'你第一個跑回了網道。在科摩拉，這叫聰明。',susp:10},no:function(s){return rnd(s)<0.5?{die:'dk_dead'}:{t:'你跑錯了方向。',hp:-5};}}]});
+ev({id:'xb_tau',r:['tfire','tair'],w:16,rep:5,t:function(s){return s.role==='tair'?'你的飛機被一架人類的攔截機咬住了，牠的砲彈在你的機翼旁邊炸開。':'你的狩獵小隊被'+pick(s,['一群衝鋒的獸人','一隊星際戰士','一輛人類的重型坦克','一群克魯特傭兵的叛徒'])+'壓制在一片廢墟裡。';},ch:[
+ {l:'冷靜應對',k:'int',d:6,ok:{t:'你照著訓練做，每一個動作都精準。你和同伴們活了下來。',merit:5},no:function(s){return rnd(s)<0.55?{die:s.role==='tair'?'tau_void':'tau_kia'}:{t:'你受了重傷，被醫療無人機帶回了後方。',hp:-5};}},
+ {l:'掩護同伴撤退',k:'wil',d:6,ok:{t:'你最後一個撤退。以太族聽說之後，在全族面前提到了你的名字。',merit:6},no:function(s){return rnd(s)<0.6?{die:s.role==='tair'?'tau_void':'tau_kia'}:{t:'同伴們撤出去了。你被打中了，但還活著。',hp:-5};}}]});
+ev({id:'xb_tauc',r:['tearth','twater','tether'],w:6,rep:2,t:function(s){return s.role==='tearth'?'你在測試一台新的戰鬥服反應爐，指示燈忽然全部變成了紅色。':s.role==='twater'?'談判桌上的對方忽然拔出了武器。':'有人在人群裡朝你開了一槍。';},ch:[
+ {l:'冷靜處理',k:'wil',d:6,ok:{t:'你活了下來。事後你才發現自己的手一直在發抖。',st:{wil:1}},no:function(s){return rnd(s)<0.5?{die:s.role==='tearth'?'tau_acc':s.role==='tether'?'tau_aundead':'tau_kia'}:{t:'你受了傷，在醫療艙躺了好幾個月。',hp:-5};}},
+ {l:'立刻逃開',k:'phy',d:5,ok:{t:'你及時躲開了。',merit:1},no:{t:'你沒有完全躲開。',hp:-4}}]});
+ev({id:'xb_kroot',r:['kroot'],w:11,rep:4,t:function(s){return '你們族群被雇去攻打'+pick(s,['一座人類的堡壘','一片獸人的營地','一群叢林裡的野獸','一座黑暗靈族的奴隸據點'])+'。克魯特從不害怕近身戰。';},ch:[
+ {l:'跟著族人衝進去',k:'ws',d:6,ok:{t:'你們贏了。今晚會有很多好吃的。',merit:4,st:{ws:1}},no:function(s){return rnd(s)<0.55?{die:'kroot_kia'}:{t:'你被打成了重傷，族人把你拖了回來。',hp:-5};}},
+ {l:'從樹上伏擊',k:'int',d:6,ok:{t:'敵人根本不知道攻擊從哪裡來。',merit:4},no:function(s){return rnd(s)<0.5?{die:'kroot_kia'}:{t:'樹枝斷了。',hp:-4};}}]});
+ev({id:'xb_nec',r:['nwar','nnob'],w:9,rep:3,t:function(s){return '你的軍團在一顆星球上遇到了頑強的抵抗：'+pick(s,['一支帶著聖物的人類修女','一群用靈能撕開金屬的靈族先知','一隊專門獵殺死靈的星際戰士','一大群根本不怕死的獸人'])+'。';},ch:[
+ {l:'穩步推進',k:'wil',d:6,ok:{t:'你們一步一步往前走，敵人一個一個倒下。',merit:5},no:function(s){return rnd(s)<0.5?{die:'nc_phase'}:{t:'你被打成了兩半。修復甲蟲花了好幾天才把你拼回去。',hp:-5};}},
+ {l:'讓戰士們先上',k:'cha',d:5,ok:{t:'戰士們擋下了敵人的攻擊，你從側翼結束了戰鬥。',merit:4},no:{t:'戰士們擋不住。你只好親自上陣。',hp:-4}}]});
+
+;
 // --- f0_fixfail.js
 // ===== 失敗後續劇情補完：每個失敗都要有後續 =====
 // key：事件id#選項序號。t＝失敗時的敘述（原本是空的才會補上）；sv＝命運救回一命之後的後續；no＝整個失敗結果（原本沒有失敗結果的選項）。
@@ -3013,7 +4045,7 @@ G.ACH=[
  {id:'five',n:'輪迴熟手',d:'完成 5 條人生。解鎖：自選年代與性別。',m:function(M){return M.lives>=5;},un:'pick'},
  {id:'twenty',n:'見慣生死',d:'完成 20 條人生。解鎖：天賦重抽次數 +1。',m:function(M){return M.lives>=20;},un:'reroll'},
  {id:'fifty',n:'萬世輪迴',d:'完成 50 條人生。解鎖：自選傳奇人生。',m:function(M){return M.lives>=50;},un:'legendpick'},
- {id:'infant',n:'短暫的一生',d:'在 10 歲前死去。',c:function(s){return s.age<10&&!s.legend;}},
+ {id:'infant',n:'短暫的一生',d:'在 10 歲前死去。',c:function(s){return s.age<10&&!s.legend&&!s.xeno;}},
  {id:'old',n:'壽終正寢',d:'活到老死。在這個宇宙，這是奇蹟。',c:OLDE},
  {id:'century',n:'百歲人瑞',d:'活過 100 歲。',c:function(s){return s.age>=100;}},
  {id:'mill',n:'千年不朽',d:'活過 1000 歲。',c:function(s){return s.age>=1000;}},
@@ -3143,6 +4175,71 @@ G.QRES={
 })();
 
 ;
+// ===== 異形與飛升：畫面、身分名稱與成就 =====
+(function(){
+ var base=G.roleName;
+ G.roleName=function(s){
+  if(s.role==='dprince')return (G.GODN&&G.GODN[s.god]||'混沌')+'的惡魔親王';
+  if(s.role==='daemon')return (G.GODN&&G.GODN[s.god]||'混沌')+'的惡魔';
+  if(s.role==='awar'&&!G.RK.awar)return '守護者';
+  return base(s);
+ };
+})();
+G.XSC={
+ ork:function(c){var o=c.o,R=c.R;c.sky('#1a1a08','#4a4a14','#8a7a2a');c.glow(320,60,50,'#ffd060',.5);c.ridge('#3a3216',130,30,7,true);c.fog(120,40,'#7a6a2a',.35);
+  for(var i=0;i<9;i++){var x=R(0,380),h=R(30,80),w=R(24,44);o.push('<path d="M'+c.f1(x)+',200 V'+c.f1(200-h)+' L'+c.f1(x+w*.3)+','+c.f1(200-h-R(6,16))+' L'+c.f1(x+w*.7)+','+c.f1(200-h+R(-4,6))+' L'+c.f1(x+w)+','+c.f1(200-h-R(0,10))+' V200Z" fill="#2a2410" stroke="#5a4a20" stroke-width="1"/>');o.push('<rect x="'+c.f1(x+w*.4)+'" y="'+c.f1(200-h+10)+'" width="6" height="6" fill="#ffb030" opacity=".7"/>');}
+  for(var j=0;j<5;j++){var gx=R(20,380);o.push('<g transform="translate('+c.f1(gx)+',198) scale('+R(.35,.5).toFixed(2)+')" fill="#1e3a10"><ellipse cx="0" cy="-60" rx="22" ry="18"/><rect x="-26" y="-48" width="52" height="40" rx="10"/><rect x="-22" y="-10" width="14" height="10"/><rect x="8" y="-10" width="14" height="10"/><path d="M-12,-64 L-4,-60 M12,-64 L4,-60" stroke="#ff3020" stroke-width="3"/></g>');}
+  o.push('<path d="M60,40 L80,30 L100,40 L90,46 Z" fill="#a02010" opacity=".8"/>');c.glow(80,38,20,'#ff4020',.4);},
+ aemp:function(c){var o=c.o,R=c.R;c.sky('#2a1040','#c060a0','#ffd0e0');c.glow(200,70,90,'#fff0f8',.6);c.ridge('#7a4a7a',150,20,5);
+  for(var i=0;i<10;i++){var x=R(10,390),h=R(60,170);o.push('<path d="M'+c.f1(x)+',200 L'+c.f1(x+3)+','+c.f1(200-h)+' L'+c.f1(x+6)+',200Z" fill="#f8e0ff" opacity=".85"/>');c.glow(x+3,200-h,8,'#ffe0ff',.7);}
+  for(var j=0;j<4;j++){var ix=R(40,360),iy=R(50,110);o.push('<ellipse cx="'+c.f1(ix)+'" cy="'+c.f1(iy)+'" rx="'+c.f1(R(18,30))+'" ry="5" fill="#e8c0f0" opacity=".8"/>');}
+  c.fog(150,40,'#ffc0e0',.3);if(c.s.year>=29690){o.push('<rect width="400" height="200" fill="#5a0a5a" opacity=".18"/>');c.eye(200,40,.9);}},
+ cw:function(c){var o=c.o,R=c.R;c.sky('#03040e','#080a1e','#0e1028');c.stars(120,200);
+  o.push('<ellipse cx="200" cy="150" rx="190" ry="34" fill="'+c.lg('cwb',[[0,'#3a5a8a'],[1,'#101a30']])+'"/>');
+  for(var i=0;i<6;i++){var dx=R(40,360);o.push('<ellipse cx="'+c.f1(dx)+'" cy="'+c.f1(R(118,134))+'" rx="'+c.f1(R(18,34))+'" ry="'+c.f1(R(12,20))+'" fill="#9adcff" opacity=".22"/>');}
+  for(var j=0;j<9;j++){var sx=R(30,370),sh=R(30,90);o.push('<path d="M'+c.f1(sx)+',140 L'+c.f1(sx+2.5)+','+c.f1(140-sh)+' L'+c.f1(sx+5)+',140Z" fill="#cfe8ff" opacity=".8"/>');}
+  o.push('<path d="M10,150 L-20,160 M390,150 L420,140" stroke="#9adcff" stroke-width="2" opacity=".6"/>');c.glow(200,120,120,'#7ac0ff',.18);},
+ comm:function(c){var o=c.o,R=c.R;c.sky('#05030a','#140a1e','#24102a');c.glow(200,30,70,'#a020a0',.3);
+  for(var i=0;i<16;i++){var x=R(0,400),h=R(80,195),w=R(4,12);o.push('<path d="M'+c.f1(x)+',200 L'+c.f1(x+w/2)+','+c.f1(200-h)+' L'+c.f1(x+w)+',200Z" fill="#0a0610"/>');o.push('<path d="M'+c.f1(x+w/2)+','+c.f1(200-h*.7)+' l'+c.f1(R(-30,30))+','+c.f1(R(-12,-4))+'" stroke="#1a0e22" stroke-width="2"/>');}
+  for(var j=0;j<14;j++)o.push('<circle cx="'+c.f1(R(0,400))+'" cy="'+c.f1(R(40,190))+'" r="1.4" fill="#ff40a0" opacity=".7"/>');
+  o.push('<path d="M0,120 Q200,100 400,130" stroke="#24102a" stroke-width="3" fill="none"/>');c.fog(160,40,'#3a1040',.35);},
+ tau:function(c){var o=c.o,R=c.R;c.sky('#0e2a3a','#3a8aa8','#c8ecf0');c.glow(110,60,40,'#ffffff',.85);c.glow(150,50,18,'#fff4c0',.6);c.ridge('#6a9aa8',150,16,4);
+  for(var i=0;i<9;i++){var x=R(10,380),h=R(50,140),w=R(18,34);o.push('<path d="M'+c.f1(x)+',200 V'+c.f1(200-h+w/2)+' Q'+c.f1(x+w/2)+','+c.f1(200-h-w/3)+' '+c.f1(x+w)+','+c.f1(200-h+w/2)+' V200Z" fill="'+(r2()<.5?'#e8f0f2':'#d0dee4')+'"/><rect x="'+c.f1(x+w*.15)+'" y="'+c.f1(200-h+w*.7)+'" width="'+c.f1(w*.7)+'" height="3" fill="#2a8ab0" opacity=".7"/>');}
+  function r2(){return c.r();}
+  for(var j=0;j<5;j++){var dx=R(30,370),dy=R(30,90);o.push('<ellipse cx="'+c.f1(dx)+'" cy="'+c.f1(dy)+'" rx="5" ry="2.4" fill="#2a3a44"/>');c.glow(dx,dy+2,4,'#60e0ff',.8);}},
+ kroot:function(c){var o=c.o,R=c.R;c.sky('#1a2a10','#4a6a2a','#a8b870');c.glow(300,60,40,'#ffe8a0',.6);c.ridge('#3a4a20',120,30,6);c.fog(110,40,'#8a9a5a',.35);
+  for(var i=0;i<24;i++){var x=R(0,400),h=R(80,180);o.push('<path d="M'+c.f1(x)+',200 Q'+c.f1(x+R(-10,10))+','+c.f1(200-h/2)+' '+c.f1(x+R(-6,6))+','+c.f1(200-h)+'" stroke="#1a2610" stroke-width="'+c.f1(R(3,7))+'" fill="none"/>');o.push('<ellipse cx="'+c.f1(x)+'" cy="'+c.f1(200-h)+'" rx="'+c.f1(R(14,26))+'" ry="'+c.f1(R(6,12))+'" fill="#24361a" opacity=".9"/>');}
+  c.ridge('#141e0c',190,6,12);},
+ tomb:function(c){var o=c.o,R=c.R;c.sky('#020604','#06140a','#0a1e10');c.stars(40,80);c.ridge('#0e1a10',150,14,4);
+  o.push('<polygon points="200,70 140,170 260,170" fill="#0a120c" stroke="#30ff70" stroke-width="1" stroke-opacity=".5"/><polygon points="90,120 60,170 120,170" fill="#0a120c"/><polygon points="320,110 280,170 360,170" fill="#0a120c"/>');
+  c.glow(200,110,40,'#30ff70',.45);c.glow(90,140,16,'#30ff70',.35);c.glow(320,135,18,'#30ff70',.35);
+  for(var i=0;i<8;i++){var y=R(130,190);o.push('<rect x="0" y="'+c.f1(y)+'" width="400" height="1" fill="#30ff70" opacity="'+R(.05,.2).toFixed(2)+'"/>');}
+  for(var j=0;j<7;j++)c.figure(R(30,370),200,R(.3,.45),'#06100a','');c.fog(170,30,'#103a1a',.4);}
+};
+// ===== 成就 =====
+G.ACH.push(
+ {id:'x_ork',n:'WAAAGH!',d:'以獸人或地精的身分活一次。',c:function(s){return s.race==='ork';}},
+ {id:'x_eld',n:'道途之上',d:'以靈族的身分活一次。',c:function(s){return s.race==='eld';}},
+ {id:'x_druk',n:'痛苦的盛宴',d:'以黑暗靈族的身分活一次。',c:function(s){return s.race==='druk';}},
+ {id:'x_tau',n:'為了更大的善',d:'以鈦族的身分活一次。',c:function(s){return s.race==='tau';}},
+ {id:'x_kroot',n:'吃什麼像什麼',d:'以克魯特的身分活一次。',c:function(s){return s.race==='kroot';}},
+ {id:'x_nec',n:'六千萬年的長眠',d:'以太空死靈的身分活一次。',c:function(s){return s.race==='nec';}},
+ {id:'x_all',n:'銀河眾生',d:'以全部六個異形種族各活過一次。',m:function(M){return ['x_ork','x_eld','x_druk','x_tau','x_kroot','x_nec'].every(function(k){return M.ach[k];});}},
+ {id:'x_wb',n:'超大軍閥',d:'以獸人的身分當上大軍閥。',c:function(s){return rkOf(s,'oboy')>=4;}},
+ {id:'x_grot',n:'地精起義',d:'以地精的身分推翻獸人老大。',c:function(s){return s.end==='grot_rev';}},
+ {id:'x_think',n:'俺尋思',d:'靠著獸人的「尋思」，讓一件不該能動的東西動起來。',c:function(s){return !!s.f.reckon;}},
+ {id:'x_fall',n:'目睹浩劫',d:'以靈族的身分親身經歷色孽的誕生。',c:function(s){return !!s.seen.a_fall;}},
+ {id:'x_archon',n:'執政官',d:'以黑暗靈族的身分成為卡巴爾的執政官。',c:function(s){return s.end==='dk_archon'||rkOf(s,'dkab')>=3;}},
+ {id:'x_tauo',n:'五族之巔',d:'以鈦族的身分升到任何族群的「歐」級。',c:function(s){return ['tfire','tearth','tair','twater','tether'].some(function(r){return rkOf(s,r)>=4;});}},
+ {id:'x_farsight',n:'遠視飛地',d:'逃離以太族，投奔遠視指揮官。',c:function(s){return s.end==='tau_enclave';}},
+ {id:'x_phaeron',n:'法老王',d:'以太空死靈的身分成為法老王。',c:function(s){return rkOf(s,'nnob')>=2;}},
+ {id:'x_dp',n:'凡人的終點',d:'以凡人之身飛升為惡魔親王。',c:function(s){return s.role==='dprince'&&!s.pid;}},
+ {id:'x_pdp',n:'墮落的兒子',d:'以叛變原體的身分飛升為惡魔親王。',c:function(s){return s.role==='dprince'&&!!s.pid;}},
+ {id:'x_m42',n:'活到大裂隙之後',d:'以惡魔親王的身分活過帝國黑暗之夜。',c:function(s){return (s.role==='dprince'||s.role==='daemon')&&s.year>=41001;}}
+);
+G.ageL=function(s,b){var a=b?'<b>'+s.age+'</b>':s.age;return s.race==='nec'?'甦醒後 '+a+' 年':'享年 '+a+' 歲';};
+
+;
 // --- ui_scene.js
 // ===== SVG 場景（全部原創繪製，分遠中近三層）=====
 function srng(str){var h=hashStr(str);return function(){h=(h+0x6D2B79F5)>>>0;var t=h;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -3251,6 +4348,7 @@ function SC(s){
  else if(t==='iso'){sky('#1a0a20','#5a1a4a','#8a3a5a');o.push('<path d="M-10,40 Q90,0 180,50 T410,30" stroke="#e070ff" stroke-width="18" fill="none" opacity=".22" '+BL+'/><path d="M-10,80 Q120,40 220,90 T410,70" stroke="#ff80d0" stroke-width="10" fill="none" opacity=".2" '+BL+'/>');glow(200,60,80,'#c050ff',.25);ridge('#2a1a26',140,36,7,true);fog(130,30,'#6a2a50',.35);
   for(var i=0;i<7;i++){var ix=R(10,380);o.push('<rect x="'+f1(ix)+'" y="'+f1(R(110,140))+'" width="'+f1(R(10,22))+'" height="80" fill="#1a0f16"/>');}
   o.push('<rect x="196" y="96" width="8" height="70" fill="#3a3a44"/><circle cx="200" cy="92" r="7" fill="#8fd0ff" opacity=".7"/>');glow(200,92,20,'#8fd0ff',.6);ridge('#120a10',184,8,12);}
+ else if(G.XSC&&G.XSC[t]){G.XSC[t]({o:o,R:R,r:r,f1:f1,lg:lg,rg:rg,sky:sky,glow:glow,stars:stars,ridge:ridge,fog:fog,skyline:skyline,ship:ship,figure:figure,pine:pine,eye:eyeOfTerror,aurora:aurora,BL:BL,BL2:BL2,s:s});}
  else {sky('#0a0a14','#20202e','#30283a');stars(80);ridge('#1a1820',160,30,10);}
  // 年代疊加
  if(s.era==='m42'||(y>=41000&&t!=='void'&&t!=='emperor')){o.push('<path d="M-10,34 L50,46 L90,24 L140,52 L190,30 L240,58 L290,36 L410,62" stroke="#a03cff" stroke-width="14" fill="none" opacity=".28" '+BL2+'/><path d="M-10,34 L50,46 L90,24 L140,52 L190,30 L240,58 L290,36 L410,62" stroke="#ffa0f4" stroke-width="1.6" fill="none" opacity=".85"/>');}
@@ -3312,17 +4410,17 @@ function randSeed(){return newCode();}
 function dailySeed(){var d=new Date();var k='DAY'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();var h=hashStr(k),c='';for(var i=0;i<6;i++){c+=CODECH[h%CODECH.length];h=(Math.floor(h/CODECH.length)^hashStr(k+i))>>>0;}return c;}
 function encCode(seed,o){var c=seed;o=o||{};
  if(o.legend==='primarch')c+='-PR.'+(o.pid||'');else if(o.legend==='emperor')c+='-EMP';else if(o.legend==='custodes')c+='-CUS';
- if(o.era)c+='-'+o.era;if(o.g)c+='-'+o.g.toUpperCase();if(o.world)c+='-W.'+o.world;if(o.noLegend&&!o.legend)c+='-N';return c;}
+ if(o.era)c+='-'+o.era;if(o.g)c+='-'+o.g.toUpperCase();if(o.world)c+='-W.'+o.world;if(o.race)c+='-R.'+o.race;if(o.noLegend&&!o.legend)c+='-N';return c;}
 function decCode(str){str=String(str||'').trim().toUpperCase().replace(/[^A-Z0-9.\-_]/g,'');if(!str)return null;var p=str.split('-');var seed=p[0];if(!/^[A-Z0-9]{3,12}$/.test(seed))return null;var o={};
  for(var i=1;i<p.length;i++){var x=p[i];var xl=x.toLowerCase();
   if(xl.indexOf('pr.')===0){o.legend='primarch';var pid=xl.slice(3);if(G.PR[pid])o.pid=pid;}
   else if(x==='EMP')o.legend='emperor';else if(x==='CUS')o.legend='custodes';
   else if(G.ERAS[xl])o.era=xl;else if(x==='M'||x==='F')o.g=xl;
-  else if(xl.indexOf('w.')===0)o.world=xl.slice(2);else if(x==='N')o.noLegend=true;}
+  else if(xl.indexOf('w.')===0)o.world=xl.slice(2);else if(xl.indexOf('r.')===0&&(xl.slice(2)==='human'||G.RACE[xl.slice(2)]))o.race=xl.slice(2);else if(x==='N')o.noLegend=true;}
  return {seed:seed,o:o};}
 function startLife(seed,o){
  o=o||{};var opt=JSON.parse(JSON.stringify(o));
- if((opt.era||opt.world||opt.g)&&!opt.legend)opt.noLegend=true;
+ if((opt.era||opt.world||opt.g||opt.race)&&!opt.legend)opt.noLegend=true;
  S=newLife(seed,M,opt);S.code=encCode(seed,opt);S.stage='birth';S.pickT=[];S.alloc={phy:0,ws:0,int:0,wil:0,cha:0,psy:0};
  TMP.reveal=1;saveS();V.view='life';render();
 }
@@ -3367,9 +4465,9 @@ function vBirth(){
  var s=S,E=G.ERAS[s.era0]||G.ERAS[s.era]||{},o=G.ORIGINS[s.origin],w=G.WORLDS.filter(function(x){return x.id===s.world;})[0];
  var rv=TMP.reveal?' rv':'';TMP.reveal=0;
  var h='<div class="birth frame'+(s.legend?' leg':'')+rv+'"><div class="pic">'+SC(s)+(s.legend?'<div class="rays"></div><div class="legend"><span>✦ 傳奇人生 ✦</span><small>'+(s.legend==='primarch'?'你抽到了一位原體':s.legend==='emperor'?'你抽到了人類之主':'你抽到了禁軍')+'</small></div>':'')+'</div>';
- h+='<div class="pad"><div class="bh r0"><div class="kick gold">+++ 你出生了 +++</div><div class="bname"><h2>'+esc(s.name)+'</h2></div><div class="chips"><span class="chip">'+(s.g==='f'?'女':'男')+'</span><span class="chip">'+fmtYear(s.year)+'</span><span class="chip">'+esc(E.n||'')+'</span></div></div>';
+ h+='<div class="pad"><div class="bh r0"><div class="kick gold">+++ 你出生了 +++</div><div class="bname"><h2>'+esc(s.name)+'</h2></div><div class="chips"><span class="chip">'+esc(G.gChip(s))+'</span><span class="chip">'+fmtYear(s.year)+'</span><span class="chip">'+esc(E.n||'')+'</span></div></div>';
  function sec(i,lb,tt,d){return '<div class="bsec r'+i+'"><div class="blb">'+ROMAN[i-1]+' · '+lb+'</div><div class="btt">'+esc(tt)+'</div>'+(d?'<p>'+esc(d)+'</p>':'')+'</div>';}
- h+=sec(1,'年代',(E.n||'')+(E.sub?'｜'+E.sub:''),s.legend?'':E.d);
+ h+=sec(1,'年代',(E.n||'')+(E.sub?'｜'+E.sub:''),s.legend?'':G.eraD(s));
  h+=sec(2,'出生地',s.wn,w?w.d:'');
  h+=sec(3,'出身',o?o.n:(s.oname||''),s.legend?s.birthText:(o?o.d:''));
  h+='<div class="bcode r4"><span>人生代碼</span><b>'+esc(s.code)+'</b><button class="lnk sm" id="bCC">複製</button></div></div></div>';
@@ -3414,7 +4512,7 @@ function vStat(){
 // ===== 人生 =====
 function meters(s){
  function m(k,n,v,mx){return '<div class="mtr '+k+'" data-m="'+k+'"><span class="ml">'+n+'</span><span class="gauge"><i style="width:'+Math.max(0,Math.min(100,v/mx*100))+'%"></i></span><em>'+v+(k==='hp'?'/'+mx:'')+'</em></div>';}
- return '<div class="meters">'+m('hp','生命',s.hp,s.mhp)+m('cr','腐化',s.corr,100)+m('su','嫌疑',s.susp,100)+'</div>';
+ return '<div class="meters">'+m('hp','生命',s.hp,s.mhp)+m('cr',G.mLab(s,0),s.corr,100)+m('su',G.mLab(s,1),s.susp,100)+'</div>';
 }
 function statLine(s){return '<div class="stl">'+G.STATS.map(function(p){return '<span data-s="'+p[0]+'">'+p[1]+'<b>'+s.st[p[0]]+'</b></span>';}).join('')+'<span data-s="fate" class="ft1">命運<b>'+s.fate+'</b></span><span data-s="merit">功勳<b>'+s.merit+'</b></span></div>';}
 function logHtml(s,n,from){
@@ -3456,7 +4554,7 @@ function vLife(){
  if($('bEnd'))press($('bEnd'),function(){s.stage='end';TMP.endrv=1;render();},300);
 }
 function step(n){var s=S;var a=vals(s);var from=s.log.length;for(var i=0;i<n;i++){if(s.dead||s.cur)break;try{nextTurn(s);}catch(e){logp(s,'（亞空間干擾：'+e.message+'）','fate');s.dead=true;s.end='vanished';break;}}TMP.lastLog=Math.max(from,s.log.length-6);saveS();render();fx(a,vals(s));if(s.dead){flash('death');buzz([80,60,160]);}}
-function obit(s){var E=G.ENDS[s.end]||{n:'',t:''};return '【帝皇之下·萬世輪迴】\n'+s.name+'（'+(s.g==='f'?'女':'男')+'），'+fmtYear(s.by)+' 生於'+s.wn+'，享年 '+s.age+' 歲。\n生涯：'+careers(s).join('→')+'\n結局：'+E.n+'——'+E.t+(s.endNote?'\n'+s.endNote:'')+'\n人生代碼：'+s.code;}
+function obit(s){var E=G.ENDS[s.end]||{n:'',t:''};return '【帝皇之下·萬世輪迴】\n'+s.name+'（'+G.gChip(s)+'），'+fmtYear(s.by)+' 生於'+s.wn+'，'+G.ageL(s)+'。\n生涯：'+careers(s).join('→')+'\n結局：'+E.n+'——'+E.t+(s.endNote?'\n'+s.endNote:'')+'\n人生代碼：'+s.code;}
 function careers(s){return Object.keys(s.roles).map(function(r){var t=G.rkTitle&&G.RK[r]&&s.rk&&s.rk[r]?G.rkTitle(s,r):null;return t||(G.ROLES[r]?G.ROLES[r].n:r);}).filter(function(x,i,a){return a.indexOf(x)===i;});}
 // ===== 結局 =====
 function vEnd(){
@@ -3464,7 +4562,7 @@ function vEnd(){
  if(!s.recorded){res=G.recordLife(M,s);s.recorded=true;s.newAch=res;saveM();lsSet(KEYC,null);fresh=true;}
  res=s.newAch||{ach:[],un:[]};var rv=TMP.endrv?' rv':'';TMP.endrv=0;
  var h='<div class="endc frame r'+E.r+rv+'"><div class="pic">'+SC(s)+'<div class="curtain"></div></div><div class="pad"><div class="rar">'+ICO.seal('rs')+'<span>'+RAR[E.r]+'結局</span></div><h2 class="et2">'+esc(E.n)+'</h2><p class="etx">'+esc(E.t)+'</p>'+(s.endNote?'<p class="note">'+esc(s.endNote)+'</p>':'')+'<div class="kick ctr">結局已解鎖 '+Object.keys(M.ends).length+' / '+Object.keys(G.ENDS).length+'</div></div></div>';
- h+=orn(ICO.skull(14))+'<div class="sum frame"><div class="sl"><b>'+esc(s.name)+'</b>，'+fmtYear(s.by)+' 生於'+esc(s.wn)+'，享年 <b>'+s.age+'</b> 歲。</div><div class="car">'+careers(s).map(function(c){return '<span>'+esc(c)+'</span>';}).join('<i>›</i>')+'</div>'+statLine(s)+'<div class="kick">天賦：'+s.talents.map(function(id){var t=G.TALENTS.filter(function(x){return x.id===id;})[0];return t?t.n:id;}).join('、')+' · 命運救回 '+s.cheat+' 次 · 最高腐化 '+s.maxCorr+'</div></div>';
+ h+=orn(ICO.skull(14))+'<div class="sum frame"><div class="sl"><b>'+esc(s.name)+'</b>，'+fmtYear(s.by)+' 生於'+esc(s.wn)+'，'+G.ageL(s,1)+'。</div><div class="car">'+careers(s).map(function(c){return '<span>'+esc(c)+'</span>';}).join('<i>›</i>')+'</div>'+statLine(s)+'<div class="kick">天賦：'+s.talents.map(function(id){var t=G.TALENTS.filter(function(x){return x.id===id;})[0];return t?t.n:id;}).join('、')+' · 命運救回 '+s.cheat+' 次 · 最高腐化 '+s.maxCorr+'</div></div>';
  if(res.ach.length)h+='<div class="newach frame"><b>新成就</b>'+res.ach.map(function(a){return '<div>'+ICO.cog(14)+' '+esc(a.n)+'<small>'+esc(a.d)+'</small></div>';}).join('')+'</div>';
  if(res.un.length)h+='<div class="newach un frame"><b>新解鎖</b>'+res.un.map(function(u){return '<div>⛓ '+esc(G.UNLOCKN[u]||u)+'</div>';}).join('')+'</div>';
  h+='<details class="bio"><summary>完整生平（'+s.log.length+' 段）</summary><div class="scroll full">'+logHtml(s,9999)+'</div></details>';
@@ -3479,12 +4577,12 @@ function vEnd(){
 }
 // ===== 圖鑑 =====
 function vCodex(){
- var tab=TMP.tab||'ends';var hd=bar('圖鑑')+'<div class="tabs">'+[['ends','結局'],['ach','成就'],['tal','天賦'],['era','年代']].map(function(t){return '<button class="tab'+(tab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
+ var tab=TMP.tab||'ends';var hd=bar('圖鑑')+'<div class="tabs">'+[['ends','結局'],['ach','成就'],['tal','天賦'],['era','年代與種族']].map(function(t){return '<button class="tab'+(tab===t[0]?' on':'')+'" data-t="'+t[0]+'">'+t[1]+'</button>';}).join('')+'</div>';
  var h='<div class="cdx">';
  if(tab==='ends'){var ks=Object.keys(G.ENDS).sort(function(a,b){return G.ENDS[a].r-G.ENDS[b].r;});h+='<div class="hint">已解鎖 '+Object.keys(M.ends).length+' / '+ks.length+'</div>';ks.forEach(function(k){var E=G.ENDS[k],got=M.ends[k];h+='<div class="ci r'+E.r+(got?'':' lock')+'"><b>'+(got?esc(E.n):'？？？')+'</b><span class="tr">'+RAR[E.r]+(got?' · ×'+got:'')+'</span>'+(got?'<p>'+esc(E.t)+'</p>':'')+'</div>';});}
  if(tab==='ach'){h+='<div class="hint">已達成 '+Object.keys(M.ach).length+' / '+G.ACH.length+'</div>';G.ACH.forEach(function(a){var got=M.ach[a.id];h+='<div class="ci'+(got?' got':' lock')+'">'+(got?ICO.seal('ci'):'')+'<b>'+esc(a.n)+'</b><p>'+esc(a.d)+'</p></div>';});}
  if(tab==='tal'){G.TALENTS.forEach(function(t){var lock=t.u&&!M.un[t.u];h+='<div class="ci tl r'+t.r+(lock?' lock':'')+'"><b>'+(lock?'？？？':esc(t.n))+'</b><span class="tr">'+TRAR[t.r]+'</span><p>'+(lock?'尚未解鎖':esc(t.d))+'</p></div>';});}
- if(tab==='era'){Object.keys(G.ERAS).forEach(function(k){var E=G.ERAS[k];if(E.nb)return;h+='<div class="ci"><b>'+esc(E.n)+'</b><span class="tr">'+esc(E.sub)+'</span><p>'+esc(E.d||'')+'</p></div>';});}
+ if(tab==='era'){Object.keys(G.ERAS).forEach(function(k){var E=G.ERAS[k];if(E.nb)return;h+='<div class="ci"><b>'+esc(E.n)+'</b><span class="tr">'+esc(E.sub)+'</span><p>'+esc(E.d||'')+'</p></div>';});h+='<div class="hint">可投胎的異形種族</div>';G.XRACES.forEach(function(k){var X=G.RACE[k];h+='<div class="ci"><b>'+esc(X.n)+'</b><p>'+esc(X.d)+'</p></div>';});}
  h+='</div>';page(hd,h,'','cdxp');wireBar();
  app().querySelectorAll('.tab').forEach(function(b){b.onclick=function(){TMP.tab=b.dataset.t;buzz(8);render();};});
 }
@@ -3506,11 +4604,12 @@ function vCustom(){
  var h='';
  if(M.un.legendpick){var L=[['','不指定'],['emperor','帝皇'],['custodes','禁軍']].concat(G.PRIMARCHS.map(function(p){return ['pr.'+p.id,p.p];}));h+='<div class="blb">傳奇人生</div>'+opts(L,c.lg,'lg');}
  if(!c.lg||c.lg==='custodes'){h+='<div class="blb">年代'+(c.lg==='custodes'?'（禁軍只存在於大遠征之後）':'')+'</div>'+opts([['','隨機']].concat(Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&(c.lg!=='custodes'||['gc','heresy','apo','m41','m42'].indexOf(k)>=0);}).map(function(k){return [k,G.ERAS[k].n];})),c.era,'era');}
- if(!c.lg)h+='<div class="blb">性別</div>'+opts([['','隨機'],['m','男'],['f','女']],c.g,'g');
- h+='<div class="hint">星際戰士只從年輕男性中招募，這是設定，不是遊戲限制。</div>';
+ if(!c.lg)h+='<div class="blb">種族</div>'+opts([['','隨機'],['human','人類'],['ork','獸人'],['eld','靈族'],['druk','黑暗靈族'],['tau','鈦族'],['kroot','克魯特'],['nec','太空死靈']],c.race||'','race');
+ if(!c.lg&&(!c.race||c.race==='human'||G.RACE[c.race].g))h+='<div class="blb">性別</div>'+opts([['','隨機'],['m','男'],['f','女']],c.g,'g');
+ h+='<div class="hint">星際戰士只從年輕男性中招募，這是設定，不是遊戲限制。異形種族只會出生在牠們真正存在的年代（例如鈦族只在第四十一、四十二千年）。</div>';
  page(bar('自訂投胎'),h,'<button class="btn big gold" id="bGo"><span>投胎 ›</span></button>','cusp');wireBar();
- app().querySelectorAll('.opt').forEach(function(b){b.onclick=function(){c[b.dataset.k]=b.dataset.v;if(b.dataset.k==='lg'){c.g='';if(c.lg&&c.lg!=='custodes')c.era='';}buzz(8);render();};});
- press($('bGo'),function(){var o={};if(c.lg==='emperor')o.legend='emperor';else if(c.lg==='custodes')o.legend='custodes';else if(c.lg){o.legend='primarch';o.pid=c.lg.slice(3);}else o.noLegend=true;if(c.era)o.era=c.era;if(c.g&&!c.lg)o.g=c.g;confirmAbandon(function(){startLife(randSeed(),o);});});
+ app().querySelectorAll('.opt').forEach(function(b){b.onclick=function(){c[b.dataset.k]=b.dataset.v;if(b.dataset.k==='lg'){c.g='';c.race='';if(c.lg&&c.lg!=='custodes')c.era='';}buzz(8);render();};});
+ press($('bGo'),function(){var o={};if(c.lg==='emperor')o.legend='emperor';else if(c.lg==='custodes')o.legend='custodes';else if(c.lg){o.legend='primarch';o.pid=c.lg.slice(3);}else o.noLegend=true;if(c.era)o.era=c.era;if(c.g&&!c.lg)o.g=c.g;if(c.race&&!c.lg)o.race=c.race;confirmAbandon(function(){startLife(randSeed(),o);});});
 }
 // ===== 存檔 =====
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
