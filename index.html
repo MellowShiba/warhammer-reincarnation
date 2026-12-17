@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>帝皇之下·萬世輪迴｜戰錘40K同人人生模擬</title>
-<meta name="keywords" content="戰錘40K,同人,文字人生模擬遊戲,投胎,原體,帝皇,禁軍,星際戰士,星界軍,機械教,荷魯斯之亂,獸人,靈族,鈦帝國,死靈">
+<meta name="keywords" content="戰錘40K,同人,文字人生模擬遊戲,投胎,原體,帝皇,禁軍,星際戰士,星界軍,機械教,荷魯斯之亂,獸人,靈族,鈦帝國,死靈,斯萊·馬博">
 <meta name="theme-color" content="#0b0a09">
-<meta name="description" content="從平民、星界軍、原體到獸人、靈族、鈦與死靈，659 個事件、198 種結局。">
+<meta name="description" content="非官方、免費的戰錘40K同人文字人生模擬遊戲。隨機投胎到七個年代，從平民、星界軍、原體到獸人、靈族、鈦與死靈，679 個事件、200 種結局。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="帝皇之下·萬世輪迴｜戰錘40K同人人生模擬">
 <meta property="og:description" content="你會投胎成誰？非官方、免費的戰錘40K同人文字人生模擬遊戲。">
@@ -727,7 +727,7 @@ function newLife(seed,meta,opt){
  var s={v:G.VER,seed:seed,rs:hashStr('W40K:'+seed),f:{},seen:{},log:[],queue:[],st:{phy:0,ws:0,int:0,wil:0,cha:0,psy:0},m:{luck:0,corr:1,susp:1},
   hp:6,mhp:6,corr:0,susp:0,merit:0,fate:1,age:0,role:'child',roles:{},hist:{},maxCorr:0,cheat:0,talents:[],turns:0};
  var lg=opt.legend||null;
- if(!lg&&!opt.noLegend){var lr=rnd(s);if(lr<0.003)lg='emperor';else if(lr<0.023)lg='primarch';else if(lr<0.033)lg='custodes';}
+ if(!lg&&!opt.noLegend){var lr=rnd(s);if(lr<0.003)lg='emperor';else if(lr<0.023)lg='primarch';else if(lr<0.033)lg='custodes';else if(lr<0.038)lg='marbo';}
  if(lg&&G.LEGEND[lg]){G.LEGEND[lg](s,opt);s.legend=lg;s.tdraw=drawTalents(s,meta,10);s.rerolls=1+((meta&&meta.un&&meta.un.reroll)?1:0);return s;}
  var wok=function(w){return G.hasUnlock(meta,w.u)&&(!opt.race||(opt.race==='human'?!w.race:w.race===opt.race));};
  var eras=Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&G.WORLDS.some(function(w){return w.e.indexOf(k)>=0&&wok(w);});});
@@ -764,12 +764,12 @@ function applyTalents(s,ids){
   if(t.f)t.f.split(' ').forEach(function(x){s.f[x]=1;});
   if(t.m){if(t.m.luck)s.m.luck+=t.m.luck;if(t.m.corr)s.m.corr*=t.m.corr;if(t.m.susp)s.m.susp*=t.m.susp;}
   if(t.corr)s.corr+=t.corr;if(t.susp)s.susp+=t.susp;});
- if(s.f.pariah)s.st.psy=0;
+ if(s.f.pariah||s.f.nopsy)s.st.psy=0;
  s.base=JSON.parse(JSON.stringify(s.st));
 }
 function finalize(s,alloc){
  for(var k in alloc){s.st[k]+=alloc[k];}
- if(s.f.pariah)s.st.psy=0;
+ if(s.f.pariah||s.f.nopsy)s.st.psy=0;
  for(var k2 in s.st)s.st[k2]=clamp(s.st[k2],0,12);
  s.mhp=Math.max(3,5+s.st.phy+(s.tmhp||0));s.hp=s.mhp;
  if(s.legend){var lr2=s.lrole||'child';setRole(s,lr2);logp(s,s.birthText,'birth');if(s.st.psy>=1)s.f.latent=1;return;}
@@ -3814,6 +3814,89 @@ ev({id:'xb_nec',r:['nwar','nnob'],w:9,rep:3,t:function(s){return '你的軍團�
  {l:'讓戰士們先上',k:'cha',d:5,ok:{t:'戰士們擋下了敵人的攻擊，你從側翼結束了戰鬥。',merit:4},no:{t:'戰士們擋不住。你只好親自上陣。',hp:-4}}]});
 
 ;
+// ===== 斯萊·馬博：傳奇人生與稀有遭遇 =====
+G.LEGROLES.push('marbo');
+G.ROLES.marbo={n:'一人軍隊',L:82,dt:[3,6],old:'mb_myth',dd:'mb_kia',nof:1};
+G.FILL.marbo=['你在叢林裡待了一整個雨季，沒有跟任何人說過一句話。','補給部的名冊上，你的名字旁邊又多了一個「陣亡」。你沒有看過那份名冊。','你在泥裡躺了兩天，等一支巡邏隊走進你的刀圍。','你削了一根新的刀柄。舊的那根斷在一個敵軍軍官的盔甲裡。','某個連隊的士兵說他們在夜裡看見過你。你那天晚上在另一顆星球上。','你吃了一隻叢林裡的東西。它本來想吃你。'];
+G.LEGEND.marbo=function(s,opt){
+ var es=['m41','m42'];s.era=(opt.era&&es.indexOf(opt.era)>=0)?opt.era:(rnd(s)<0.75?'m41':'m42');s.era0=s.era;
+ var E=G.ERAS[s.era];s.year=ri(s,E.y0,E.y1);s.by=s.year;s.era=eraOf(s.year);
+ s.world='catachan';s.wn='卡塔昌';s.wt='death';s.origin='dt';s.cls=0;s.g='m';s.f.marbo=1;s.f.nopsy=1;
+ s.name='斯萊·馬博';var o=G.ORIGINS.dt;G.STATS.forEach(function(p,i){s.st[p[0]]=o.s[i];});s.st.phy+=1;s.st.ws+=2;s.st.wil+=1;
+ s.fate=3;s.lrole='child';s.mbkia=0;
+ s.birthText='你出生於'+fmtYear(s.year)+'，卡塔昌。這是一顆連植物都會殺人的死亡世界。'+o.d+'你的名字是斯萊·馬博。很多年後，這個名字會出現在好幾份陣亡通知上，而每一份都是錯的。';
+};
+var _rn=G.roleName;G.roleName=function(s){if(s.role==='marbo')return '一人軍隊';return _rn(s);};
+
+ev({id:'mb_kid',r:['child'],f:'marbo',pri:9,once:1,a:[7,13],t:'村裡的獵人沒有回來。你帶著父親的刀，一個人走進叢林找他。',ch:[
+ {l:'沿著血跡追下去',k:'ws',d:4,ok:{t:'三天後你回到村子，拖著一條比你長五倍的卡塔昌魔鬼的頭。獵人跟在你後面，一跛一跛的。從那天起，村裡的大人不再叫你小鬼。',st:{ws:1},fate:1},no:{t:'你在叢林裡迷路了三天，最後自己走了回來，身上多了十幾道疤。你沒有哭。',hp:-3,st:{phy:1}}},
+ {l:'躲在樹上等牠出來',k:'wil',d:4,ok:{t:'你在樹上等了兩天兩夜，一動也沒動。牠終於從泥裡爬出來時，你跳到牠背上，把刀插了下去。',st:{wil:1},fate:1},no:{t:'你等到睡著，從樹上摔了下來。牠沒有發現你，這是你運氣好。',hp:-2}}]});
+ev({id:'mb_enlist',r:['child'],f:'marbo',pri:11,once:1,a:[14,99],t:'星界軍的徵兵船降落在卡塔昌。卡塔昌的孩子不用被徵召，他們會自己走上船。',ch:[
+ {l:'加入卡塔昌叢林戰士團',ok:{t:'你領到一件背心、一把雷射槍和一把獠牙刀。你把雷射槍收起來，把刀綁在腿上。',role:'guard',st:{ws:1},fx:function(s){s.title='卡塔昌叢林戰士';}}}]});
+ev({id:'mb_lone',r:['GUARDALL'],f:'marbo',pri:8,once:1,a:[18,99],t:'你的連隊在一個叢林世界中了埋伏。等槍聲停下來，整個連隊只剩你一個人還站著。',ch:[
+ {l:'一個人打下去',ok:{t:'補給部把整個連隊登記為陣亡，包括你。三天後，敵軍的前哨站在一夜之間安靜了下來。從這天起，星界軍裡開始流傳一個名字：斯萊·馬博。',role:'marbo',merit:8,fx:function(s){s.title='一人軍隊';s.mbkia=(s.mbkia||0)+1;}}}]});
+
+var MB=['marbo'];
+ev({id:'mb_sniper',r:MB,w:9,t:'一名敵軍狙擊手把一整個排壓在泥溝裡，已經打死了七個人。',ch:[
+ {l:'從正面爬過去',k:'ws',d:6,ok:{t:'那個狙擊手到最後都不知道你是從哪裡冒出來的。那個排的士兵只看見一個綁著紅頭巾的背影走回叢林。',merit:4},no:{t:'子彈從你的肩膀穿過去。你還是爬到了他身邊。',hp:-5,merit:2}},
+ {l:'繞一整天的路到他背後',k:'int',d:5,ok:{t:'你繞了一整天。他死的時候還在瞄準那條泥溝。',merit:4},no:{t:'你繞回來時，他已經換了位置。你只好再找一次。',hp:-2}}]});
+ev({id:'mb_ork',r:MB,w:8,t:'一支獸人大軍在河谷裡集結，他們的彈藥堆得像一座山。據說他們的老大打算明天就喊出「WAAAGH！」。',ch:[
+ {l:'摸進去埋炸藥',k:'int',d:5,ok:{t:'那天晚上整座河谷亮了一整夜。獸人的「WAAAGH！」還沒喊出口就結束了。',merit:6},no:{t:'一隻哥布林看見了你，叫得比警報還大聲。你殺出來時身上多了三個彈孔。',hp:-6,merit:2}},
+ {l:'直接去找他們的老大',k:'ws',d:8,ok:{t:'獸人老大比你高兩倍，但他的脖子跟所有東西一樣，刀子進得去。沒了老大的獸人開始互相打了起來。',merit:8,st:{ws:1}},no:{t:'他一拳把你打進河裡。下游的士兵撈到你時，你還握著那把刀。',hp:-8}}]});
+ev({id:'mb_commis',r:MB,w:6,t:'一位新來的政委聽說了你的事。他命令你歸隊、穿好制服，並且「停止這種不合規定的行為」。',ch:[
+ {l:'點點頭，然後消失',ok:{t:'你點了點頭。他轉身寫命令的時候，你已經不在帳篷裡了。第二天早上，他桌上多了一面敵軍的旗子。',merit:2}},
+ {l:'跟他去一趟前線',k:'cha',d:4,ok:{t:'他跟了你一個晚上，回來時一句話都沒說。他後來在報告裡寫：「該士兵的行為雖不合規定，但建議不予處分。」',merit:3},no:{t:'他跟不上你。你把他扛回營地時，他還在背條例。',hp:-1}}]});
+ev({id:'mb_medal',r:MB,w:5,once:1,t:'帝國決定頒一枚勳章給你，這已經是第三次了。典禮定在明天早上。',ch:[
+ {l:'去參加典禮',ok:{t:'你站在台上，一句話都沒說。將軍念完頌詞抬起頭時，台上只剩那枚勳章。',merit:3}},
+ {l:'不去',ok:{t:'典禮照常舉行。將軍對著空位念完了頌詞。這已經是慣例了。',merit:2}}]});
+ev({id:'mb_kid2',r:MB,w:6,once:1,t:'一個剛上戰場的年輕士兵躲在彈坑裡哭，手裡的槍抖得瞄不準任何東西。敵人正往這裡推進。',ch:[
+ {l:'把你的刀借給他',k:'cha',d:3,ok:{t:'你把獠牙刀塞進他手裡，指了指敵人，然後走進了濃煙。那天他活了下來。很多年後，他成了一位上校，辦公桌上一直放著一把卡塔昌的刀。',merit:3,fate:1},no:{t:'他太害怕了，連刀都拿不住。你把他扛出彈坑，再自己走回去。',hp:-3,merit:2}},
+ {l:'自己擋住那一波',k:'ws',d:6,ok:{t:'他從彈坑邊緣看著你一個人擋住整個步兵連。他後來跟每個人說這件事，沒有人相信他。',merit:4},no:{t:'你擋住了，但付出了代價。',hp:-6,merit:3}}]});
+ev({id:'mb_bugs',r:MB,w:6,t:'一顆農業世界的地下礦坑裡，傳出了基因竊取者的嘶嘶聲。行星總督想要整座礦坑炸平，但炸藥要三天才會送到。',ch:[
+ {l:'自己下去',k:'ws',d:7,ok:{t:'你在黑暗裡待了三天。炸藥送到時，礦坑裡已經沒有東西會動了。',merit:6},no:{t:'你被拖出礦坑時，身上的傷口多到醫護兵數不完。',hp:-7,merit:3}},
+ {l:'守住出口三天',k:'wil',d:6,ok:{t:'三天裡沒有任何東西從礦坑裡爬出來。爬上來的那些，都沒有走遠。',merit:5},no:{t:'有一隻爬出來了。你追了牠兩天。',hp:-4,merit:2}}]});
+ev({id:'mb_chaos',r:MB,w:6,t:'一支混沌叛教軍佔領了一座叢林城市。他們的首領在城中心的神廟裡，每天晚上都要獻祭一批俘虜。',ch:[
+ {l:'今天晚上就進城',k:'ws',d:8,ok:{t:'第二天早上，神廟裡的燭火全滅了。俘虜們走出城時，誰也說不清是誰救了他們。',merit:9,st:{wil:1}},no:{t:'首領身邊的護衛比情報說的多。你殺出城時，刀上的血一半是你自己的。',hp:-8,merit:4}},
+ {l:'先放走俘虜',k:'int',d:6,ok:{t:'你一個晚上放走了兩百個人。叛教者第二天才發現他們的祭品全不見了。',merit:7},no:{t:'你被發現了。你帶著一半的俘虜殺了出來。',hp:-5,merit:4}}]});
+ev({id:'mb_tau',r:MB,w:5,t:'鈦族的觀測無人機在叢林上空飛來飛去。他們的戰術電腦算出了每一種伏擊的可能，但沒有算到你。',ch:[
+ {l:'一架一架地打下來',k:'ws',d:6,ok:{t:'無人機一架接一架地掉進樹海。鈦族指揮官在報告裡把你寫成「無法建模的變數」。',merit:5},no:{t:'一架無人機發現了你，引來一整隊火戰士。你在沼澤裡躲了一天。',hp:-5}},
+ {l:'摸進他們的營地',k:'int',d:6,ok:{t:'你在他們的指揮帳篷裡留下了一把刀，插在作戰地圖的正中間。他們隔天就撤軍了。',merit:6},no:{t:'他們的感應器比你想的還靈。你帶著傷撤了回來。',hp:-4}}]});
+ev({id:'mb_rescue',r:MB,w:5,once:1,t:'一位帝國將軍被敵軍俘虜，關在一座三面是懸崖的要塞裡。參謀部判斷營救行動需要一個團。',ch:[
+ {l:'一個人去',k:'ws',d:7,ok:{t:'第二天早上，將軍自己走回了營地，渾身是泥，說不出話。參謀部把營救行動的計畫書扔進了火爐。',merit:10},no:{t:'你把將軍帶出來了，但要塞的守軍追了你們一整天。',hp:-7,merit:6}}]});
+ev({id:'mb_rain',r:MB,w:5,t:'雨季來了。叢林裡什麼都看不清，敵人也是。',ch:[
+ {l:'趁雨出發',k:'wil',d:5,ok:{t:'雨下了四十天。你在雨裡打了四十天。雨停的時候，那片叢林裡只剩你一個人。',st:{wil:1},merit:3},no:{t:'你發了高燒，在一棵樹洞裡躺了半個月。',hp:-4}},
+ {l:'躺在泥裡等',ok:{t:'你在泥裡躺了一整個雨季，跟一條蛇做了鄰居。',hp:2}}]});
+ev({id:'mb_listed',r:MB,w:4,t:function(s){return '你在一份舊的軍報上看到一則陣亡名單。你的名字在上面，日期是'+(s.mbkia>1?'好幾年':'一年')+'前。';},ch:[
+ {l:'把報紙折起來收好',ok:function(s){return {t:'你把它跟其他幾份放在一起。'+(s.mbkia>=3?'已經有'+s.mbkia+'份了。':''),fate:1};}},
+ {l:'用它生火',ok:{t:'那一晚的火燒得很旺。',hp:2}}]});
+ev({id:'mb_rift',r:MB,era:['m42'],w:7,t:'大裂隙撕開了天空之後，這顆星球的一半被惡魔吞了下去。帝國的撤離船明天就要起飛。',ch:[
+ {l:'留下來打游擊',k:'wil',d:7,ok:{t:'撤離船起飛時，城外的惡魔突然少了一大半。沒有人知道是誰幹的，但那些老卡塔昌兵知道。',merit:8,st:{wil:1}},no:{t:'惡魔的聲音在你腦子裡嗡嗡作響了一整個月。你撐了過來。',hp:-6,corr:5}},
+ {l:'掩護最後一艘撤離船',k:'ws',d:7,ok:{t:'最後一艘船起飛時，有人在舷窗邊看見一個綁紅頭巾的人站在跑道盡頭，朝天空揮了揮手，然後轉身走回燃燒的城市。',merit:7},no:{t:'船起飛了。你沒有上去，你本來就沒打算上去。',hp:-5,merit:5}}]});
+ev({id:'mb_cadia',y:40999,r:MB,t:'卡迪亞陷落了。叛軍的黑色艦隊湧出恐懼之眼，星界軍的防線一條接一條地崩潰。',ch:[
+ {l:'掩護撤退的部隊',k:'ws',d:8,ok:{t:'撤退的部隊後來說，追兵在叢林裡迷路了，而且再也沒有出來。',merit:10},no:{t:'你被打成重傷，但撤退的部隊安全離開了。',hp:-8,merit:6}}]});
+ev({id:'mb_vanish',r:MB,a:[50,99],w:4,once:1,t:'你已經在叢林裡打了很多年。你身上的疤比勳章多，而你一枚勳章都沒有收過。今天晚上，叢林特別安靜。',ch:[
+ {l:'走進叢林深處',ok:{t:'',die:'mb_myth',abs:1}},
+ {l:'再打一仗',ok:{t:'你把刀磨亮，又往槍聲最響的地方走去。',merit:2}}]});
+G.ENDS.mb_myth={n:'叢林裡的傳說',r:5,t:'有一天，斯萊·馬博走進叢林，再也沒有出來。補給部沒有發新的陣亡通知，因為上一份還沒撤銷。很多年後，還有士兵發誓，在戰況最糟的那一晚，他們看見一個綁著紅頭巾的人從樹林裡走了出來。'};
+G.ENDS.mb_kia={n:'最後一份陣亡通知',r:4,t:'補給部又一次把斯萊·馬博登記為陣亡。這一次沒有人知道是不是真的。卡塔昌的老兵只是笑一笑：「等著看吧。」'};
+
+// ---- 其他角色的稀有遭遇 ----
+var MBG=['GUARDALL'];
+ev({id:'mbx_meet',r:MBG,era:['m41','m42'],a:[16,99],once:1,w:function(s){return (s.wt==='death'||s.world==='catachan')?4:1;},c:function(s){return s.legend!=='marbo';},
+ t:'戰況糟到不能再糟。你們被壓在一條泥溝裡，敵人的重武器把四周打成一片火海。這時，一個赤著上身、頭綁紅布的人從叢林裡走出來，手裡只有一把刀。',ch:[
+ {l:'跟著他衝出去',k:'ws',d:6,ok:{t:'你跟在他後面衝過整片陣地。他一句話都沒說，敵人一個接一個倒下。等你回過神來，他已經不見了。旁邊一個卡塔昌老兵吐了口煙：「那是斯萊·馬博。你今天走運了。」',merit:4,f:'mbmet'},
+  no:{t:'你才衝出泥溝就中了彈。等你醒來，整個陣地都安靜了。醫護兵說，是一個叫斯萊·馬博的卡塔昌人幹的。',hp:-4,f:'mbmet'}},
+ {l:'把他拖進掩體',k:'phy',d:5,ok:{t:'他的肩膀中了彈，你衝過去把他拖進泥溝。他看了你一眼，綁緊傷口，又走了出去。那天晚上，敵人的炮聲一門接一門地停了。後來你才知道他的名字：斯萊·馬博。他欠你一次。',merit:3,f:'mbmet mbsaved'},
+  no:{t:'他甩開你的手，好像你才是需要被救的那個人。後來有人告訴你，他叫斯萊·馬博。',f:'mbmet'}},
+ {l:'守在溝裡等',ok:{t:'你們守了一整夜。天亮時，對面的陣地一點聲音都沒有。你在泥裡撿到一把卡塔昌獠牙刀，刀柄上刻著一個名字：斯萊·馬博。',f:'mbmet mbknife'}}]});
+ev({id:'mbx_knife',r:['ANY'],f:'mbknife',once:1,w:6,t:'你一直把那把刻著「斯萊·馬博」的刀帶在身上。卡塔昌人說，那個人的東西不會一直留在別人手裡。',ch:[
+ {l:'留著它',ok:{t:'有一次夜戰，你的槍卡彈了，是那把刀救了你一命。',st:{ws:1},fate:1}},
+ {l:'把它還給卡塔昌人',ok:{t:'一位卡塔昌士官接過刀，看了很久，才說：「他會回來拿的。」第二天早上，刀不見了。',merit:3}}]});
+ev({id:'mbx_again',r:MBG,f:'mbsaved',once:1,w:5,t:'又是一場絕境。你們的陣地被包圍了，每個人只剩最後一個彈匣。這時，叢林裡傳來一陣騷動。',ch:[
+ {l:'撐下去',ok:{t:'包圍你們的敵人一個接一個倒下。天亮時，一個頭綁紅布的身影站在溝邊，朝你點了點頭，然後走回叢林。斯萊·馬博還了他欠你的那一次。',fate:1,merit:3}}]});
+
+
+;
 // --- f0_fixfail.js
 // ===== 失敗後續劇情補完：每個失敗都要有後續 =====
 // key：事件id#選項序號。t＝失敗時的敘述（原本是空的才會補上）；sv＝命運救回一命之後的後續；no＝整個失敗結果（原本沒有失敗結果的選項）。
@@ -4297,6 +4380,20 @@ G.ACH.push(
 G.ageL=function(s,b){var a=b?'<b>'+s.age+'</b>':s.age;return s.race==='nec'?'甦醒後 '+a+' 年':'享年 '+a+' 歲';};
 
 ;
+(function(){var base=G.svText;G.svText=function(s){
+ if(s.legend==='marbo'&&s.role!=='child'){s.mbkia=(s.mbkia||0)+1;
+  return pick(s,['補給部又發出了一份你的陣亡通知，這是第'+s.mbkia+'份。幾天後，敵人的哨站開始一個接一個地安靜下來。','你的小隊看著你倒進河裡，沒有再浮起來。他們替你寫了陣亡報告。一週後，你從另一條河裡爬上岸。','醫護兵說你已經沒有心跳了。等他回來拿屍袋，地上只剩一灘血和一串往叢林走的腳印。']);}
+ return base?base(s):'';};})();
+G.ACH.push(
+ {id:'mb_life',n:'一人軍隊',d:'以斯萊·馬博的身分走完一生。',c:function(s){return s.legend==='marbo';}},
+ {id:'mb_kia3',n:'誇大其詞的死訊',d:'以斯萊·馬博的身分被宣告陣亡至少三次。',c:function(s){return s.legend==='marbo'&&(s.mbkia||0)>=3;}},
+ {id:'mb_meet',n:'我見過他',d:'在戰場上遇見斯萊·馬博。',c:function(s){return !!s.f.mbmet;}},
+ {id:'mb_knife',n:'他留下的刀',d:'撿到斯萊·馬博的刀。',c:function(s){return !!(s.f.mbknife||s.seen.mbx_knife);}},
+ {id:'mb_debt',n:'他欠你一次',d:'救過斯萊·馬博，而他還了你這份人情。',c:function(s){return !!s.seen.mbx_again;}}
+);
+;(function(){var base=G.rkSkip;G.rkSkip=function(s,e){if(s.legend==='marbo'&&(e.id==='ast_recruit'||e.id==='c_drukhari'))return true;return base?base(s,e):false;};})();
+
+;
 // --- ui_scene.js
 // ===== SVG 場景（全部原創繪製，分遠中近三層）=====
 function srng(str){var h=hashStr(str);return function(){h=(h+0x6D2B79F5)>>>0;var t=h;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
@@ -4554,6 +4651,12 @@ SC=function(s){
   else t+='<path d="M-6,-60 Q1,-68 8,-60 L9,-58 L-7,-58Z"/><circle cx="1" cy="-54" r="4.8"/>';
   if(kind!=='commissar')t+='<path d="M-6,-46 L30,-58 L31,-55.4 L-5,-43Z"/><rect x="2" y="-49" width="8" height="5" transform="rotate(-18 6 -46)"/><path d="M30,-58 L38,-61 L31,-56.4Z"/>';
   return t;}
+ function marboP(lit){var t='<path d="M-8,-14 L-9,0 L-3,0 L-2,-14Z M2,-14 L5,0 L10,0 L7,-14Z"/>';
+  t+='<path d="M-13,-49 Q1,-53 15,-49 L10,-14 L-9,-14Z"/><path d="M-13,-48 Q-20,-40 -19,-28 L-15,-27 Q-15,-38 -10,-44Z"/><path d="M14,-48 Q22,-44 22,-36 L19,-34 Q17,-40 11,-43Z"/>';
+  t+='<path d="M19,-36 L26,-44 L28,-42 L22,-34Z"/><path d="M25,-44 L36,-66 L38,-65 L28,-42Z" fill="#d6dde2" opacity=".95"/><rect x="23" y="-45" width="6" height="2" transform="rotate(-62 26 -44)"/>';
+  t+='<circle cx="1" cy="-56" r="5.2"/><path d="M-4,-58 L6,-58 L6,-55.6 L-4,-55.6Z" fill="'+lit+'"/><path d="M-4,-57.6 Q-12,-60 -17,-55 Q-11,-56 -4,-55.6Z" fill="'+lit+'"/>';
+  t+='<path d="M-11,-48 L10,-18 L7,-16 L-12,-44Z" fill="'+lit+'" opacity=".55"/>';
+  return t;}
  function priestP(eye){var t='<path d="M-4,-64 Q4,-74 11,-62 L13,-50 L16,-8 L18,0 L-14,0 L-11,-10 L-9,-48Z"/><circle cx="7" cy="-58" r="1.1" fill="'+eye+'"/><circle cx="10" cy="-58" r="1.1" fill="'+eye+'"/><circle cx="8.5" cy="-54" r=".8" fill="'+eye+'"/>';
   t+='<path d="M-6,-46 Q-24,-50 -26,-30 Q-22,-38 -10,-38 M-8,-36 Q-30,-28 -22,-8 Q-22,-22 -8,-26" stroke="#000" stroke-width="2.2" fill="none"/><path d="M-6,-46 Q-24,-50 -26,-30 M-8,-36 Q-30,-28 -22,-8" stroke-width="1.8" fill="none" stroke="currentColor"/>';
   t+='<rect x="22" y="-86" width="2" height="86"/><g transform="translate(23,-90)">'+cogP(6,'#000')+'</g><path d="M23,-84 Q32,-92 34,-76 L24,-78Z"/><path d="M12,-46 L22,-50 L23,-46 L13,-42Z"/>';
@@ -4635,6 +4738,7 @@ SC=function(s){
   else if(grp(['dprince','daemon']))inner=chaosFig('prince',eye,'#a0201a'),big=.9;
   else if(grp(['guard','sergeant','officer','cadet','army','trooper','penal']))inner=guardP(s.wt==='krieg'?'krieg':'', '#ff6040'),big=.95;
   else if(grp(['commissar']))inner=guardP('commissar'),big=.95;
+  else if(grp(['marbo']))inner=marboP('#c8302a');
   else if(grp(['tech','magos','mechini','engineer','servitor']))inner=priestP(role==='magos'?'#ff3020':'#6aff80');
   else if(grp(['sister','novice','hospit','daughter']))inner=sisterP('#c9a24a','#ffd27a');
   else if(grp(['inq','acolyte','arbite']))inner=inqP('#c9a24a'),big=.95;
@@ -4869,12 +4973,12 @@ function press(el,fn,delay){if(!el)return;el.onclick=function(ev){if(el.classLis
 function randSeed(){return newCode();}
 function dailySeed(){var d=new Date();var k='DAY'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();var h=hashStr(k),c='';for(var i=0;i<6;i++){c+=CODECH[h%CODECH.length];h=(Math.floor(h/CODECH.length)^hashStr(k+i))>>>0;}return c;}
 function encCode(seed,o){var c=seed;o=o||{};
- if(o.legend==='primarch')c+='-PR.'+(o.pid||'');else if(o.legend==='emperor')c+='-EMP';else if(o.legend==='custodes')c+='-CUS';
+ if(o.legend==='primarch')c+='-PR.'+(o.pid||'');else if(o.legend==='emperor')c+='-EMP';else if(o.legend==='custodes')c+='-CUS';else if(o.legend==='marbo')c+='-MBO';
  if(o.era)c+='-'+o.era;if(o.g)c+='-'+o.g.toUpperCase();if(o.world)c+='-W.'+o.world;if(o.race)c+='-R.'+o.race;if(o.noLegend&&!o.legend)c+='-N';return c;}
 function decCode(str){str=String(str||'').trim().toUpperCase().replace(/[^A-Z0-9.\-_]/g,'');if(!str)return null;var p=str.split('-');var seed=p[0];if(!/^[A-Z0-9]{3,12}$/.test(seed))return null;var o={};
  for(var i=1;i<p.length;i++){var x=p[i];var xl=x.toLowerCase();
   if(xl.indexOf('pr.')===0){o.legend='primarch';var pid=xl.slice(3);if(G.PR[pid])o.pid=pid;}
-  else if(x==='EMP')o.legend='emperor';else if(x==='CUS')o.legend='custodes';
+  else if(x==='EMP')o.legend='emperor';else if(x==='CUS')o.legend='custodes';else if(x==='MBO')o.legend='marbo';
   else if(G.ERAS[xl])o.era=xl;else if(x==='M'||x==='F')o.g=xl;
   else if(xl.indexOf('w.')===0)o.world=xl.slice(2);else if(xl.indexOf('r.')===0&&(xl.slice(2)==='human'||G.RACE[xl.slice(2)]))o.race=xl.slice(2);else if(x==='N')o.noLegend=true;}
  return {seed:seed,o:o};}
@@ -4924,7 +5028,7 @@ function vMenu(){
 function vBirth(){
  var s=S,E=G.ERAS[s.era0]||G.ERAS[s.era]||{},o=G.ORIGINS[s.origin],w=G.WORLDS.filter(function(x){return x.id===s.world;})[0];
  var rv=TMP.reveal?' rv':'';TMP.reveal=0;
- var h='<div class="birth frame'+(s.legend?' leg':'')+rv+'"><div class="pic">'+SC(s)+(s.legend?'<div class="rays"></div><div class="legend"><span>✦ 傳奇人生 ✦</span><small>'+(s.legend==='primarch'?'你抽到了一位原體':s.legend==='emperor'?'你抽到了人類之主':'你抽到了禁軍')+'</small></div>':'')+'</div>';
+ var h='<div class="birth frame'+(s.legend?' leg':'')+rv+'"><div class="pic">'+SC(s)+(s.legend?'<div class="rays"></div><div class="legend"><span>✦ 傳奇人生 ✦</span><small>'+(s.legend==='primarch'?'你抽到了一位原體':s.legend==='emperor'?'你抽到了人類之主':s.legend==='marbo'?'你抽到了斯萊·馬博':'你抽到了禁軍')+'</small></div>':'')+'</div>';
  h+='<div class="pad"><div class="bh r0"><div class="kick gold">+++ 你出生了 +++</div><div class="bname"><h2>'+esc(s.name)+'</h2></div><div class="chips"><span class="chip">'+esc(G.gChip(s))+'</span><span class="chip">'+fmtYear(s.year)+'</span><span class="chip">'+esc(E.n||'')+'</span></div></div>';
  function sec(i,lb,tt,d){return '<div class="bsec r'+i+'"><div class="blb">'+ROMAN[i-1]+' · '+lb+'</div><div class="btt">'+esc(tt)+'</div>'+(d?'<p>'+esc(d)+'</p>':'')+'</div>';}
  h+=sec(1,'年代',(E.n||'')+(E.sub?'｜'+E.sub:''),s.legend?'':G.eraD(s));
@@ -4960,7 +5064,7 @@ function vStat(){
  var s=S,left=s.free-used();
  var hd=bar('屬性',s.code)+'<div class="thead"><b>分配屬性點</b><span>剩餘 <em>'+left+'</em></span></div>';
  var h='<div class="stats frame">';
- G.STATS.forEach(function(p){var k=p[0],lock=(k==='psy'&&s.f.pariah);var v=s.st[k]+s.alloc[k];
+ G.STATS.forEach(function(p){var k=p[0],lock=(k==='psy'&&(s.f.pariah||s.f.nopsy));var v=s.st[k]+s.alloc[k];
   h+='<div class="srow"><span class="sn">'+p[1]+'</span><button class="pm" data-k="'+k+'" data-d="-1"'+(s.alloc[k]>0?'':' disabled')+'>−</button><span class="sv" data-k="'+k+'">'+v+(s.alloc[k]?'<small>+'+s.alloc[k]+'</small>':'')+'</span><button class="pm" data-k="'+k+'" data-d="1"'+(left>0&&!lock&&v<12?'':' disabled')+'>+</button><span class="gauge"><i style="width:'+Math.min(100,v/12*100)+'%"></i></span></div>';});
  h+='</div><div class="hint">檢定成功率約為 50% ＋（屬性 − 難度）× 8%。'+(s.f.pariah?'無魂者沒有靈能。':'靈能 1 以上就可能覺醒成靈能者，在帝國這不一定是好事。')+'</div>';
  h+=orn()+'<div class="tmini">'+s.talents.map(function(id){return talentCard(id,true,true);}).join('')+'</div>';
@@ -5062,14 +5166,14 @@ function vCustom(){
  var c=TMP.c||(TMP.c={era:'',g:'',lg:''});
  function opts(list,cur,key){return '<div class="opts">'+list.map(function(o){return '<button class="opt'+(cur===o[0]?' on':'')+'" data-k="'+key+'" data-v="'+o[0]+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
  var h='';
- if(M.un.legendpick){var L=[['','不指定'],['emperor','帝皇'],['custodes','禁軍']].concat(G.PRIMARCHS.map(function(p){return ['pr.'+p.id,p.p];}));h+='<div class="blb">傳奇人生</div>'+opts(L,c.lg,'lg');}
- if(!c.lg||c.lg==='custodes'){h+='<div class="blb">年代'+(c.lg==='custodes'?'（禁軍只存在於大遠征之後）':'')+'</div>'+opts([['','隨機']].concat(Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&(c.lg!=='custodes'||['gc','heresy','apo','m41','m42'].indexOf(k)>=0);}).map(function(k){return [k,G.ERAS[k].n];})),c.era,'era');}
+ if(M.un.legendpick){var L=[['','不指定'],['emperor','帝皇'],['custodes','禁軍'],['marbo','斯萊·馬博']].concat(G.PRIMARCHS.map(function(p){return ['pr.'+p.id,p.p];}));h+='<div class="blb">傳奇人生</div>'+opts(L,c.lg,'lg');}
+ if(!c.lg||c.lg==='custodes'||c.lg==='marbo'){h+='<div class="blb">年代'+(c.lg==='custodes'?'（禁軍只存在於大遠征之後）':c.lg==='marbo'?'（斯萊·馬博活在第41與42千年）':'')+'</div>'+opts([['','隨機']].concat(Object.keys(G.ERAS).filter(function(k){return !G.ERAS[k].nb&&(c.lg!=='custodes'||['gc','heresy','apo','m41','m42'].indexOf(k)>=0)&&(c.lg!=='marbo'||k==='m41'||k==='m42');}).map(function(k){return [k,G.ERAS[k].n];})),c.era,'era');}
  if(!c.lg)h+='<div class="blb">種族</div>'+opts([['','隨機'],['human','人類'],['ork','獸人'],['eld','靈族'],['druk','黑暗靈族'],['tau','鈦族'],['kroot','克魯特'],['nec','太空死靈']],c.race||'','race');
  if(!c.lg&&(!c.race||c.race==='human'||G.RACE[c.race].g))h+='<div class="blb">性別</div>'+opts([['','隨機'],['m','男'],['f','女']],c.g,'g');
  h+='<div class="hint">星際戰士只從年輕男性中招募，這是設定，不是遊戲限制。異形種族只會出生在牠們真正存在的年代（例如鈦族只在第四十一、四十二千年）。</div>';
  page(bar('自訂投胎'),h,'<button class="btn big gold" id="bGo"><span>投胎 ›</span></button>','cusp');wireBar();
- app().querySelectorAll('.opt').forEach(function(b){b.onclick=function(){c[b.dataset.k]=b.dataset.v;if(b.dataset.k==='lg'){c.g='';c.race='';if(c.lg&&c.lg!=='custodes')c.era='';}buzz(8);render();};});
- press($('bGo'),function(){var o={};if(c.lg==='emperor')o.legend='emperor';else if(c.lg==='custodes')o.legend='custodes';else if(c.lg){o.legend='primarch';o.pid=c.lg.slice(3);}else o.noLegend=true;if(c.era)o.era=c.era;if(c.g&&!c.lg)o.g=c.g;if(c.race&&!c.lg)o.race=c.race;confirmAbandon(function(){startLife(randSeed(),o);});});
+ app().querySelectorAll('.opt').forEach(function(b){b.onclick=function(){c[b.dataset.k]=b.dataset.v;if(b.dataset.k==='lg'){c.g='';c.race='';if(c.lg&&c.lg!=='custodes'&&!(c.lg==='marbo'&&(c.era==='m41'||c.era==='m42')))c.era='';}buzz(8);render();};});
+ press($('bGo'),function(){var o={};if(c.lg==='emperor')o.legend='emperor';else if(c.lg==='custodes')o.legend='custodes';else if(c.lg==='marbo')o.legend='marbo';else if(c.lg){o.legend='primarch';o.pid=c.lg.slice(3);}else o.noLegend=true;if(c.era)o.era=c.era;if(c.g&&!c.lg)o.g=c.g;if(c.race&&!c.lg)o.race=c.race;confirmAbandon(function(){startLife(randSeed(),o);});});
 }
 // ===== 存檔 =====
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
