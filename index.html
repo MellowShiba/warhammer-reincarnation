@@ -12505,7 +12505,7 @@ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return
 function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function saveM(){lsSet(KEYM,M);}
-function saveS(){lsSet(KEYC,S&&!S.recorded?S:null);}
+function saveS(){if(S)lsSet(KEYC,S.recorded?null:S);}
 var STN={};G.STATS.forEach(function(p){STN[p[0]]=p[1];});
 var RAR=['', __L(14369), __L(14370), __L(14371), __L(14372), __L(14373)];
 var TRAR={1: __L(16873),2: __L(16874),3: __L(14371),4: __L(16875)};
